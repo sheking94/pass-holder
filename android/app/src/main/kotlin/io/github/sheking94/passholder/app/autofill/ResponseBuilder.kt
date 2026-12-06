@@ -56,7 +56,7 @@ class ResponseBuilder(private val context: Context, private val inline: InlineSu
         val response = FillResponse.Builder()
         // The search suggestion keeps the last slot of the keyboard strip; the matches get the ones before it.
         val slots = inlineSlots()
-        val matchSlots = if (search == null) slots else slots - 1
+        val matchSlots = if (search == null) slots else (slots - 1).coerceAtLeast(0)
         specs.forEachIndexed { index, spec -> response.addDataset(dataset(index, spec, matchSlots)) }
         search?.let { response.addDataset(searchDataset(minOf(specs.size, matchSlots), it)) }
         return response.withSave(save).build()
