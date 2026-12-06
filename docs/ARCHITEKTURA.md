@@ -155,8 +155,9 @@ Dwa moduły Gradle: `core` (czysta JVM, testy bez emulatora) i `app` (Jetpack Co
 | `SecureClipboard.kt` | kopiowanie i czyszczenie schowka po minucie (WorkManager; w zadaniu tylko HMAC hasła z kluczem procesu) |
 | `autofill/ViewNodeReader.kt` | `AssistStructure` → `ParsedRequest`: pakiet, `webDomain`/`webScheme`, widoczne i włączone pola tekstowe i list (`describeNode`: `htmlInfo`, `autofillHints`, `inputType`, `idEntry`, podpowiedź) |
 | `autofill/PassHolderAutofillService.kt` | usługa (`BIND_AUTOFILL_SERVICE`): `respond` (własny pakiet, brak sejfu → `null`; ekran bez pól do wypełnienia: odpowiedź tylko z `SaveInfo`, gdy ma pole hasła, inaczej `null`; zablokowany → „Odblokuj PassHolder”; inaczej podpowiedzi z `vaultMatches`/`datasetsResponse`), praca w osobnym wątku; `onSaveRequest` czyta `readSaveData`: API ≥ 28 zawsze kandydat do `pendingSave` i `onSuccess(savePendingIntent)` (podgląd w `AutofillSaveActivity`); API < 28 `saveLogin` od razu, zablokowany → `onFailure`. Ekran logowania bez pasujących wpisów też dostaje `SaveInfo` |
-| `autofill/ResponseBuilder.kt` | `ResponseBuilder(context, inline)` (`datasets`, `locked`, `inlinePresentation`) i `saveOnlyResponse`; `FillResponse`: `Dataset` z wierszem `res/layout/autofill_item.xml` i, na API 30+, podpowiedzią w pasku klawiatury (`androidx.autofill` `InlineSuggestionUi`, ≤ `min(10, maxSuggestionCount)`); `SaveInfo` (hasło + login, `FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE`) dla każdego ekranu z polem hasła (także „nowe hasło”, każda grupa) przy włączonym „Pytaj o zapis haseł”, id pól i opis aplikacji w `clientState` |
-| `autofill/AutofillUnlockActivity.kt`, `ui/AutofillUnlockScreen.kt` | ekran odblokowania z podpowiedzi (podklasa `AutofillAuthActivity`): po odblokowaniu buduje odpowiedź i zwraca `EXTRA_AUTHENTICATION_RESULT` |
+| `autofill/ResponseBuilder.kt` | `ResponseBuilder(context, inline)` (`datasets` z ostatnią podpowiedzią „Szukaj…” (`SearchSpec`, przypięta, zarezerwowane miejsce w pasku), `single` (`FillResponse` z jednym wpisem), `dataset`, `locked`, `inlinePresentation`) i `saveOnlyResponse`; `FillResponse`: `Dataset` z wierszem `res/layout/autofill_item.xml` i, na API 30+, podpowiedzią w pasku klawiatury (`androidx.autofill` `InlineSuggestionUi`, ≤ `min(10, maxSuggestionCount)`); `SaveInfo` (hasło + login, `FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE`) dla każdego ekranu z polem hasła (także „nowe hasło”, każda grupa) przy włączonym „Pytaj o zapis haseł”, id pól i opis aplikacji w `clientState` |
+| `autofill/AutofillUnlockActivity.kt`, `ui/AutofillUnlockScreen.kt` | ekran odblokowania z podpowiedzi (podklasa `AutofillAuthActivity`): po odblokowaniu `answerAfterUnlock` – odpowiedź z `EXTRA_AUTHENTICATION_RESULT` albo, gdy brak dopasowań, `Stay` i ekran wyszukiwania („Wpisz” → `ResponseBuilder.single` + `SaveInfo`) |
+| `autofill/AutofillSearchActivity.kt`, `AutofillSearch.kt`, `ui/AutofillSearchScreen.kt` | ekran „Szukaj w PassHolder” (dataset z uwierzytelnieniem; sejf otwarty → od razu lista): `SearchModel`, `loadRows`/`searchRows`, `copyActions` (kopiowanie: login, hasło, numer, CVC, e-mail, telefon), „Wpisz” zwraca `Dataset` (API 31+ `EPHEMERAL`); ekran z polem, listą i przyciskami |
 | `autofill/SaveState.kt` | `SaveSpec` (pola i aplikacja z chwili wypełniania), `saveSpecFor` (przełącznik, pole hasła; grupa bez znaczenia), `clientState` i jego odczyt (`saveSpecIds`); obejście API 33 dla `Parcelable` w `autofill/Parcelables.kt` (`Intent.parcelable`, `Bundle.parcelable`) |
 | `autofill/SaveLogin.kt` | `saveLogin` (tylko API 26–27: zapis bez podglądu, przez `saveSubmitted` z danymi jak wpisane; wynik `SAVED`/`UPDATED`/`NOTHING`/`LOCKED`), `readSaveData` (wartości po id ze wszystkich `fillContexts`, od ostatniego), komunikaty, `appLabelOf` |
 | `autofill/PendingSave.kt` | kandydat każdego zapisu (API ≥ 28) do chwili otwarcia podglądu: tylko pamięć procesu, 2 minuty (`app.clock`), jeden naraz; `take()` zabiera, `hasFresh()` tylko pyta |
@@ -662,7 +663,20 @@ dostępnej tylko dla stron wtyczki); lista „Nigdy” jawna w `storage.local`.
  „Odblokuj PassHolder” ──────► AutofillUnlockActivity: hasło / odcisk → unlock → answerAfterUnlock
                                ◄── RESULT_OK + EXTRA_AUTHENTICATION_RESULT; blokada po 60 s albo od razu
  wybór wpisu ◄──────────────── system wpisuje wartości datasetu w pola
+ „Szukaj w PassHolder” ──────► dataset z własnym uwierzytelnieniem → AutofillSearchActivity: szukaj, „Wpisz”
+   (ostatnia podpowiedź)       ◄── Dataset (EXTRA_AUTHENTICATION_RESULT; API 31+ też EPHEMERAL) → wypełnione od razu
+ „Odblokuj PassHolder”, brak dopasowań: AutofillUnlockActivity → Stay → ekran wyszukiwania → „Wpisz”
+                               ◄── FillResponse z jednym wpisem (ResponseBuilder.single) → jeszcze jedno stuknięcie
 ```
+
+**„Szukaj w PassHolder” i ograniczenie systemu.** Uwierzytelnienie odpowiedzi (`FillResponse`) musi zwrócić
+`FillResponse`, a uwierzytelnienie datasetu zwraca `Dataset`, wypełniany od razu. Dlatego „Szukaj…” to dataset z
+własnym uwierzytelnieniem (wypełnienie bez dodatkowego stuknięcia), a po odblokowaniu z „Odblokuj PassHolder” bez
+dopasowań trzeba jeszcze jednego stuknięcia w pokazaną podpowiedź. „Szukaj…” jest ostatnią podpowiedzią, tylko gdy
+sejf jest otwarty i grupa (`searchCandidates`) ma ≥ 1 wpis; w pasku klawiatury jest przypięta, a dopasowania dostają
+najwyżej `min(10, maxSuggestionCount) - 1` miejsc, więc ostatnie jest zarezerwowane. Ekran wypełnia tylko wpisy grupy;
+`datasetFor` stosuje D3 dla kart (na `http` „Wpisz” nieaktywne). `SearchModel`: `show` (ignorowane po `close`), `clear`
+(sejf zablokowany: odszyfrowane wiersze odrzucone, wczytane od nowa po odblokowaniu), `close` (anulowanie, `onCleared`).
 
 Usługa nie trzyma wpisów ani kluczy: każde żądanie czyta sejf od nowa. Decyzje (2026-11-11):
 

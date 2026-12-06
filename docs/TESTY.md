@@ -195,8 +195,9 @@ Playwright z Chromium nie jest zależnością repozytorium: w kontenerze w chmur
 | `BackupRulesTest`, `ClearClipboardWorkerTest` (app) | brak kopii zapasowych, czyszczenie schowka (HMAC z kluczem procesu zamiast SHA-256; nowy proces → czyszczenie bez porównania) |
 | `ScreenOffLockTest`, `MasterPasswordRulesTest` (app) | wyłączenie ekranu blokuje od razu mimo opóźnienia 60 s; reguły hasła głównego (12 znaków liczonych jako znaki Unicode, powtórzenia, ciągi, rzędy klawiatury, popularne fragmenty; prawdziwe frazy przechodzą) |
 | `autofill/FieldsVectorsTest`, `ValuesVectorsTest`, `MatchVectorsTest` | port autouzupełniania: te same wektory `{fields,values,match}.json` co TypeScript, `app.json` (`matchApp`: pakiet, zaufana przeglądarka, WebView obcej aplikacji z domeną banku) |
-| `autofill/PlannerTest` | grupa formularza, samo pole e-mail → loginy, rejestracja → nic, pomijanie wpisów bez wartości, karta tylko na `https`, indeks opcji listy, limit 10, opisy |
-| `autofill/NodeDescriptorTest`, `ResponseBuilderTest`, `FillLogicTest`, `ManifestTest` (app) | opis pola z `inputType`/HTML/podpowiedzi, `FillResponse` i pasek klawiatury (≤ `maxSuggestionCount`, styl bez wersji UI → bez paska), odpowiedzi usługi (własny pakiet, brak sejfu, zablokowany, tylko pasujące loginy), rejestracja usługi z `BIND_AUTOFILL_SERVICE` |
+| `autofill/PlannerTest` | `searchCandidates` i `datasetFor` (login spoza domeny, karta na `http` → `null`), grupa formularza, samo pole e-mail → loginy, rejestracja → nic, pomijanie wpisów bez wartości, karta tylko na `https`, indeks opcji listy, limit 10, opisy |
+| `autofill/NodeDescriptorTest`, `ResponseBuilderTest`, `FillLogicTest`, `ManifestTest` (app) | podpowiedź „Szukaj…” (ostatnia, przypięta, ostatnie miejsce paska, brak przy zablokowanym), opis pola z `inputType`/HTML/podpowiedzi, `FillResponse` i pasek klawiatury (≤ `maxSuggestionCount`, styl bez wersji UI → bez paska), odpowiedzi usługi (własny pakiet, brak sejfu, zablokowany, tylko pasujące loginy), rejestracja usługi z `BIND_AUTOFILL_SERVICE` |
+| `AutofillSearchTest`, `AutofillSearchScreenTest`, `CopyActionsTest`, `SearchModelTest` (app) | ekran „Szukaj w PassHolder”: sejf otwarty (lista od razu, „Wpisz” → `Dataset` z `EPHEMERAL`), zablokowany (odblokowanie, ponowna blokada), Anuluj, kopiowanie; filtr po nazwie, loginie i adresach, „Wpisz” nieaktywne; akcje kopiowania per typ, puste wartości; `show`/`close`/`clear` (po `close` wiersze ignorowane); zrzut `66` |
 | `AutofillUnlockTest`, `AutofillUnlockScreenTest`, `AutofillSettingTest` (app) | odblokowanie z podpowiedzi (złe i dobre hasło, odcisk, Wstecz, Anuluj, brak pasujących, brak żądania, ponowna blokada, powrót do aplikacji → lista), wiersz „Autouzupełnianie” w Ustawieniach (stan, „Włącz” → systemowy wybór, odświeżenie po powrocie) |
 | `save/SaveVectorsTest`, `SaveFieldsTest`, `SaveTargetTest` | port pytania o zapis: te same wektory `{url,decide}.json` co TypeScript (adres, nazwa, decyzja; `www.` → brak adresu), wybór pól hasła i loginu (nowe hasło przed hasłem, e-mail przed hasłem), cel zapisu (domena tylko od zaufanej przeglądarki, inaczej pakiet), `newLogin`, `withPassword` (stare hasło w „Poprzednie hasło”, tylko ostatnie) |
 | `autofill/SaveStateTest`, `SaveLoginTest`, `PendingSaveTest` (app) | `clientState` (id pól i aplikacja; tylko poniżej API 33, `SaveInfo` testuje `FillLogicTest`), zapis nowego loginu pod domeną i pod pakietem, obca aplikacja z domeną banku, zmiana hasła, to samo hasło → nic, zablokowany → `LOCKED`, komunikaty; kandydat tylko w pamięci, 2 minuty, jeden naraz |
@@ -498,6 +499,15 @@ zapis), stuknięcie w napis też przełącza. (4) **Import i eksport:** każdy z
 (`.json`, `.zip`, `.csv`), eksport ZIP i JSON, import. (5) **Autouzupełnianie:** podpowiedź „Odblokuj PassHolder” →
 hasło i odcisk → wypełnienie; Anuluj i Wstecz; obrót ekranu w trakcie. (6) **Zapis:** zaloguj się w aplikacji,
 podgląd „Zapisz w PassHolder”, wyjście w tło i powrót, Zapisz (toast). Zapisz wynik i wersję Androida.
+
+**T35. „Szukaj w PassHolder” (V3.1, Android).** (1) **Sejf otwarty, brak dopasowania:** w aplikacji lub na stronie,
+której nie ma w sejfie, stuknij pole → ostatnia podpowiedź „Szukaj w PassHolder” → wpisz fragment nazwy → wpis →
+„Wpisz”: pola wypełnione od razu. (2) **Kopiowanie:** „Kopiuj login” i „Kopiuj hasło” → wklej w innej aplikacji;
+hasło znika ze schowka po minucie. (3) **Sejf zablokowany, brak dopasowania:** „Odblokuj PassHolder” → hasło/odcisk →
+ekran wyszukiwania → „Wpisz” → stuknij pokazaną podpowiedź: pola wypełnione. (4) **Pasek klawiatury (Android 11+,
+Gboard):** na końcu przypięte „Szukaj…”, także gdy dopasowań jest wiele. (5) **Karta na stronie `http`:** pole karty →
+„Szukaj w PassHolder” → karta → „Wpisz” nieaktywne, kopiowanie działa. Anuluj/Wstecz zamykają bez wypełnienia, sejf
+zablokowany. Zapisz wynik i wersję Androida.
 
 ## Formatowanie i lint (przegląd czystości V3, CN1)
 
