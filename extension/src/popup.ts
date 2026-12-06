@@ -10,7 +10,11 @@ import { views } from "./views/router.ts";
 import { AUTO_LOCK_MS } from "./vault-store.ts";
 
 async function start() {
-  if (IN_TAB) document.body.classList.add("tab");
+  // "tab" on <html> too: the text size there grows with the window (popup.css).
+  if (IN_TAB) {
+    document.documentElement.classList.add("tab");
+    document.body.classList.add("tab");
+  }
   if (!(await store.getAccount())) return views().connect();
   if (MODE === "addresses") return views().addresses();
   // The open page locks itself after AUTO_LOCK_MS without a click or a key (S1 of the security review).
