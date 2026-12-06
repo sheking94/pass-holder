@@ -40,7 +40,7 @@ class AutofillSearchActivity : AutofillAuthActivity() {
     }
 
     @Composable
-    override fun UnlockedContent() = SearchContent(search, ::fill, ::cancel)
+    override fun UnlockedContent() = SearchContent(search, ::whileUnlocked, ::fill, ::cancel)
 
     /** "Wpisz": the row's values as one Dataset, filled by the system at once. */
     private fun fill(row: SearchRow) {

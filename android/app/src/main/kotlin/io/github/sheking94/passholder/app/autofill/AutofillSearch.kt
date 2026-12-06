@@ -114,12 +114,19 @@ fun copyValue(context: Context, action: CopyAction): String = if (action.secret)
 
 /**
  * The search screen of [model] for the autofill activities (the search suggestion, the unlock without matches):
- * copying stays here, [onFill] hands the row over, [onCancel] closes.
+ * copying stays here, [onFill] hands the row over, [onCancel] closes. Copying and [onFill] go through
+ * [whileUnlocked] (AutofillAuthActivity.whileUnlocked): a vault locked meanwhile gives the unlock screen instead.
  */
 @Composable
-fun SearchContent(model: SearchModel, onFill: (SearchRow) -> Unit, onCancel: () -> Unit) {
+fun SearchContent(model: SearchModel, whileUnlocked: (() -> Unit) -> Unit, onFill: (SearchRow) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
-    AutofillSearchScreen(model.rows, model.status, onFill, { model.copy(context, it) }, onCancel)
+    AutofillSearchScreen(
+        model.rows,
+        model.status,
+        { row -> whileUnlocked { onFill(row) } },
+        { action -> whileUnlocked { model.copy(context, action) } },
+        onCancel,
+    )
 }
 
 /** The first value that is not empty, or "" when none. */

@@ -307,6 +307,29 @@ class FillLogicTest {
     }
 
     @Test
+    fun `impostor app gets no login but still the search suggestion`() {
+        app.phoneStore.createVault("haslo-glowne-1")
+        app.phoneStore.upsertContent(
+            "1",
+            EntryContent("Bank", "", LoginFields("jan", "s3cret", androidApps = listOf("pl.bank")), emptyList()),
+        )
+        val bank = { respond(app, request(pkg = "pl.bank", domain = null), null, auth, search)!! }
+        // The real app filled once: its certificate is remembered.
+        assertNull(authentication(datasets(bank())[0]))
+        assertEquals(setOf(TEST_APP_CERT), app.appTrust.remembered("pl.bank"))
+        // Same package, another certificate (V3-S3): no automatic match, but the manual search stays.
+        app.appSigners = AppSigners { setOf("ff") }
+        searchCalls = 0
+        val all = datasets(bank())
+        assertEquals(1, all.size)
+        assertNotNull("the search suggestion, not a filled login", authentication(all[0]))
+        assertEquals(1, searchCalls)
+        assertEquals(0, authCalls)
+        // A manual pick never trusts a certificate.
+        assertEquals(setOf(TEST_APP_CERT), app.appTrust.remembered("pl.bank"))
+    }
+
+    @Test
     fun `app with no login tied to it is not remembered`() {
         vaultWithLogin()
         respond(app, request(pkg = "com.other", domain = null), null, auth, search)

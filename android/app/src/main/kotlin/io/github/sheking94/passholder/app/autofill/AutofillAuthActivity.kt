@@ -114,7 +114,10 @@ abstract class AutofillAuthActivity : FragmentActivity() {
     /** False while Back must do nothing (e.g. a save is running). */
     protected open val canCancel: Boolean get() = true
 
-    /** The vault locked while [UnlockedContent] was open; the unlock screen is back. Drop what was decrypted. */
+    /**
+     * The vault locked while [UnlockedContent] was open (the unlock screen is back), or an unlock was cancelled after
+     * [afterUnlock] may have run (the vault locked again): drop what was decrypted. Runs on the main thread.
+     */
     protected open fun onLockedWhileOpen() {}
 
     /** Back, "Anuluj" or a close before the unlock finished (may run twice): drop what [prepare] kept. */
@@ -274,6 +277,18 @@ abstract class AutofillAuthActivity : FragmentActivity() {
         onLockedWhileOpen()
     }
 
+    /**
+     * Runs [action] (a "Wpisz", a copy on [UnlockedContent]) only while the vault is still open. The app's own lock
+     * (its 60 s timer or a deadline past) may have locked it while this screen was in front, which onStart and
+     * onStop do not see: then back to the unlock screen with the decrypted data dropped ([unlockAgain]), and nothing
+     * is done.
+     */
+    protected fun whileUnlocked(action: () -> Unit) {
+        // The timer may not have run (deep sleep, a frozen app); the deadline still holds.
+        app.leaveLock.lockIfExpired()
+        if (app.phoneStore.isUnlocked && !app.leaveLock.expired()) action() else unlockAgain()
+    }
+
     /** D1 for a screen kept open by [AfterUnlock.Stay] that closes without delivering; at most once. */
     private fun leaveUnlocked() {
         val open = phase as? AuthPhase.Open ?: return
@@ -313,8 +328,12 @@ abstract class AutofillAuthActivity : FragmentActivity() {
                 }
             } catch (e: CancellationException) {
                 // Closed (Back, "Anuluj", rotation) while the unlock ran: withContext waited for it, so the
-                // vault may be open now with nobody to lock it.
-                if (!wasUnlocked) app.phoneStore.lock()
+                // vault may be open now with nobody to lock it. afterUnlock may have run before the cancel: what
+                // it decrypted (kept in a ViewModel across a rotation) goes with the lock.
+                if (!wasUnlocked) {
+                    app.phoneStore.lock()
+                    onLockedWhileOpen()
+                }
                 throw e
             } catch (e: Exception) {
                 // The phase lives in the ViewModel: a closed (rotated) screen must not change the new one's.

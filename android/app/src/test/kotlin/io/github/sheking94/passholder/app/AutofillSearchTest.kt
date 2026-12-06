@@ -184,3 +184,42 @@ class AutofillSearchCopyTest : AutofillSearchTestBase() {
         assertEquals(Lifecycle.State.RESUMED, scenario.state)
     }
 }
+
+/**
+ * The vault is open, then the app's own lock runs while the list is in front (onStart/onStop do not see it): "Kopiuj
+ * hasło" copies nothing and brings the unlock screen back, the rows dropped.
+ */
+class AutofillSearchLockedCopyTest : AutofillSearchTestBase() {
+    override val vaultOpen = true
+
+    @Test
+    fun `a lock while the list is open blocks copying and asks to unlock`() {
+        waitFor("Bank")
+        click("Bank")
+        app.phoneStore.lock()
+        click("Kopiuj hasło")
+        waitFor("Hasło główne")
+        assertFalse("rows dropped", shown("Bank"))
+        assertNull(app.getSystemService(ClipboardManager::class.java).primaryClip)
+        assertEquals(Lifecycle.State.RESUMED, scenario.state)
+    }
+}
+
+/** As above for "Wpisz": no dataset goes back, the unlock screen is shown instead. */
+class AutofillSearchLockedFillTest : AutofillSearchTestBase() {
+    override val vaultOpen = true
+
+    @Test
+    fun `a lock while the list is open blocks Wpisz and asks to unlock`() {
+        waitFor("Bank")
+        click("Bank")
+        app.phoneStore.lock()
+        click("Wpisz")
+        waitFor("Hasło główne")
+        assertFalse("rows dropped", shown("Bank"))
+        assertEquals(Lifecycle.State.RESUMED, scenario.state)
+        var finishing = true
+        scenario.onActivity { finishing = it.isFinishing }
+        assertFalse("no result handed back", finishing)
+    }
+}

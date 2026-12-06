@@ -54,7 +54,7 @@ class AutofillUnlockActivity : AutofillAuthActivity() {
     }
 
     @Composable
-    override fun UnlockedContent() = SearchContent(search, ::fill, ::cancel)
+    override fun UnlockedContent() = SearchContent(search, ::whileUnlocked, ::fill, ::cancel)
 
     /** "Wpisz": a response with only this row, and the save request as for the suggestions. */
     private fun fill(row: SearchRow) {
