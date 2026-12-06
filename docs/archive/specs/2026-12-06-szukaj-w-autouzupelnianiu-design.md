@@ -1,6 +1,6 @@
 # Ręczne wyszukiwanie w autouzupełnianiu Androida (V3.1) – projekt
 
-Data: 2026-12-06. Status: do akceptacji.
+Data: 2026-12-06. Status: zaakceptowany 2026-12-06.
 
 ## Cel
 
