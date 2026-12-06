@@ -1,6 +1,6 @@
 import type { p2p } from "@passholder/core";
 import { TYPE_INFO, emptyContent, tidyContent, validateContent } from "../entry-types.ts";
-import { busy, confirmButton, h, show, statusLine } from "../ui/dom.ts";
+import { busy, confirmButton, h, show, statusLine, type Child } from "../ui/dom.ts";
 import { MODE, openEditTab, openInTabButton } from "../ui/page.ts";
 import { store } from "../ui/state.ts";
 import { attachmentsEditor } from "./forms/attachments.ts";
@@ -12,6 +12,7 @@ import { loginForm } from "./forms/login.ts";
 import { noteForm } from "./forms/note.ts";
 import type { FieldsForm, FieldsOf } from "./forms/types.ts";
 import { views } from "./router.ts";
+import { hasDetailPane, showDetail } from "./workspace.ts";
 
 const SAVED = "Zapisano lokalnie. Zsynchronizuj, gdy telefon będzie w trybie Synchronizacja.";
 const DELETED = "Usunięto lokalnie. Zsynchronizuj, żeby usunąć też na innych urządzeniach.";
@@ -38,10 +39,15 @@ function leaveEditTarget(): void {
   if (MODE === "edit") history.replaceState(null, "", "?tab");
 }
 
-/** Back to the list on the tab of this type, once the form is saved or left. */
-function leaveForm(type: p2p.EntryType, message = ""): void {
+/**
+ * Back to the list on the tab of this type, once the form is saved or left. In the tab workspace a saved entry
+ * (keptId) stays open on the right, next to the refreshed list.
+ */
+function leaveForm(type: p2p.EntryType, message = "", keptId?: string): void {
+  const workspace = hasDetailPane();
   leaveEditTarget();
   views().list({ message, type });
+  if (workspace && keptId !== undefined) void views().edit(type, keptId);
 }
 
 /** The parts of the form below „Nazwa”, read on „Zapisz”. */
@@ -100,8 +106,9 @@ export async function editView(type: p2p.EntryType, id?: string): Promise<void> 
       const error = validateContent(content, original);
       if (error) throw new Error(error);
       // An id of another type is not this entry: the form saves a new one and leaves that one alone.
-      await store.putEntry(editedId ?? crypto.randomUUID(), content, added);
-      leaveForm(type, SAVED);
+      const savedId = editedId ?? crypto.randomUUID();
+      await store.putEntry(savedId, content, added);
+      leaveForm(type, SAVED, savedId);
     });
 
   const remove = confirmButton("Usuń", { class: "danger" }, () => {
@@ -112,7 +119,8 @@ export async function editView(type: p2p.EntryType, id?: string): Promise<void> 
     });
   });
 
-  show(
+  // In the tab workspace the form goes to the right pane, next to the list; otherwise it is the whole page.
+  (hasDetailPane() ? (...nodes: Child[]) => showDetail(editedId, ...nodes) : show)(
     openInTabButton(),
     h("h1", {}, original ? TYPE_INFO[type].editTitle : TYPE_INFO[type].newTitle),
     h("label", {}, "Nazwa"),

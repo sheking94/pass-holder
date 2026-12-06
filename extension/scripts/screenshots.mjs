@@ -1,6 +1,8 @@
 // Screenshots of the popup with sample entries of every type: node extension/scripts/screenshots.mjs <dir>
-// Bundles test/screens/harness.ts, opens it with popup.css in Chromium (Playwright, 360 px wide) and
-// checks every shot (save panel shots at 360 × 340, content must fit): no horizontal scroll, the tabs in one row, secrets masked (except the revealed one).
+// Bundles test/screens/harness.ts, opens it with popup.css in Chromium (Playwright): the popup 460 px wide, the
+// save question window, then the extension in a tab at 900, 1920, 2560 and 3840 px (index.html?tab). Checks
+// every shot: no horizontal scroll, the tabs in one row, secrets masked (except the revealed one), the save
+// question fits its window; in a tab the list and the entry side by side from 1000 px, the text size.
 import { build } from "esbuild";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -60,20 +62,23 @@ const SHOTS = [
   ["18-eksport-zip.png", (s) => s.openZipExport()],
   ["19-import-zip.png", (s) => s.importZip()],
 ];
-// The save panel is an iframe of exactly 360 × 340: shot at that size, its content must fit without scrolling.
+// The save question window (save/prompt-window.ts, 460 × 440 with its frame): its page is about 444 × 390
+// (Windows title bar and borders); the content must fit without scrolling.
 const PANEL_SHOTS = new Set([
   "14-panel-zapisz.png",
   "15-panel-aktualizuj.png",
   "16-panel-zablokowany.png",
 ]);
-const PANEL_HEIGHT = 340;
+const POPUP_WIDTH = 460;
+const PANEL_WIDTH = 444;
+const PANEL_HEIGHT = 390;
 
 mkdirSync(resolve(outDir), { recursive: true });
 const browser = await chromium.launch();
 const problems = [];
 try {
   const page = await browser.newPage({
-    viewport: { width: 360, height: 640 },
+    viewport: { width: POPUP_WIDTH, height: 600 },
     deviceScaleFactor: 2,
   });
   page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
@@ -83,7 +88,9 @@ try {
   await page.evaluate(() => window.__screens);
   for (const [file, action] of SHOTS) {
     const panel = PANEL_SHOTS.has(file);
-    await page.setViewportSize({ width: 360, height: panel ? PANEL_HEIGHT : 640 });
+    await page.setViewportSize(
+      panel ? { width: PANEL_WIDTH, height: PANEL_HEIGHT } : { width: POPUP_WIDTH, height: 600 },
+    );
     await page.evaluate(`window.__screens.then((s) => (${action.toString()})(s))`);
     // The focused search or name field would show a caret blinking in and out of the shots.
     await page.evaluate(() => document.activeElement?.blur());
@@ -104,7 +111,9 @@ try {
     if (panel) {
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
       if (height > PANEL_HEIGHT)
-        problems.push(`${file}: panel content ${height} px high, the iframe is ${PANEL_HEIGHT} px`);
+        problems.push(
+          `${file}: panel content ${height} px high, the window shows ${PANEL_HEIGHT} px`,
+        );
     }
     if (check.overflow > 0) problems.push(`${file}: horizontal scroll of ${check.overflow} px`);
     if (check.clippedTabs.length)
@@ -115,6 +124,44 @@ try {
       problems.push(`${file}: ${check.revealed} secret field(s) shown, expected ${expectRevealed}`);
     await page.screenshot({ path: join(resolve(outDir), file), fullPage: true });
     console.log(`${file}`);
+  }
+  await page.close();
+
+  // The extension in a tab: [file, viewport width, height, expected text size in px, two columns].
+  const TAB_SHOTS = [
+    ["20-karta-900.png", 900, 1000, 14, false],
+    ["21-karta-1920.png", 1920, 1080, 15.68, true],
+    ["22-karta-2560.png", 2560, 1440, 18.24, true],
+    ["23-karta-3840.png", 3840, 2160, 22, true],
+  ];
+  for (const [file, width, height, fontSize, twoColumns] of TAB_SHOTS) {
+    const tab = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+    tab.on("pageerror", (error) => problems.push(`${file} page error: ${error.message}`));
+    await tab.goto(pathToFileURL(join(pageDir, "index.html")).href + "?tab");
+    await tab.waitForFunction(() => window.__screens, null, { timeout: 60_000 });
+    await tab.evaluate(() => window.__screens.then((s) => s.openWorkspace("login")));
+    await tab.evaluate(() => document.activeElement?.blur());
+    const check = await tab.evaluate(() => {
+      const list = document.querySelector(".split-list");
+      const detail = document.querySelector(".split-detail");
+      const visible = (el) => Boolean(el && el.offsetWidth > 0);
+      return {
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        fontSize: parseFloat(getComputedStyle(document.body).fontSize),
+        listShown: visible(list),
+        detailShown: visible(detail),
+        sideBySide: visible(list) && visible(detail) && list.offsetTop === detail.offsetTop,
+      };
+    });
+    if (check.overflow > 0) problems.push(`${file}: horizontal scroll of ${check.overflow} px`);
+    if (Math.abs(check.fontSize - fontSize) > 0.1)
+      problems.push(`${file}: text ${check.fontSize} px, expected ${fontSize} px`);
+    if (twoColumns && !check.sideBySide) problems.push(`${file}: list and entry not side by side`);
+    if (!twoColumns && (check.listShown || !check.detailShown))
+      problems.push(`${file}: narrow tab should show only the open entry`);
+    await tab.screenshot({ path: join(resolve(outDir), file) });
+    console.log(`${file}`);
+    await tab.close();
   }
 } finally {
   await browser.close();

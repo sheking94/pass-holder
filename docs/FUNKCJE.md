@@ -284,6 +284,19 @@ widok)` (`ui/page.ts`) pokazuje widok od razu w karcie albo otwiera kartę i zam
 uprawnienia `tabs` (Chrome 116+), `chrome.tabs.update` + `chrome.windows.update` przełączają, a
 `chrome.tabs.create` otwiera nową.
 
+## Wygląd na dużych monitorach (wersja 3.1)
+
+- **Okienko wtyczki** jest większe: 460 px szerokości, tekst 15 px.
+- **Karta** dopasowuje się do okna: tekst rośnie z szerokością (14 px w małym oknie, 18 px przy 2560 px,
+  najwyżej 22 px). Ctrl + / Ctrl − nadal powiększa i pomniejsza.
+- **Szeroka karta (od 1000 px):** lista po lewej, wpis po prawej. Kliknięcie wiersza otwiera wpis obok listy,
+  „+ Dodaj” otwiera tam nowy. Otwarty wpis jest podświetlony na liście. Po „Zapisz” wpis zostaje otwarty, lista się
+  odświeża. „Anuluj” i „Usuń” zamykają prawą stronę.
+- **Wąska karta:** jak w okienku, lista albo wpis.
+- **Niezapisane zmiany:** gdy zmienisz wpis i klikniesz inny (albo „+ Dodaj”), PassHolder pyta „Masz niezapisane
+  zmiany. Porzucić je?”.
+- **Okno pytania o zapis hasła** jest większe (460 × 440), układ bez zmian.
+
 ## Odcisk palca i blokada po wyjściu (Android)
 
 ### Co widzi użytkownik

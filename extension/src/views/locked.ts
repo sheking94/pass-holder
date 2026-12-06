@@ -40,6 +40,8 @@ export async function showUnlocked(message = "") {
     if (target) {
       const exists =
         target.id !== undefined && store.getEntry(target.id)?.data.type === target.type;
+      // The list first: in the tab the form then opens next to it (views/workspace.ts).
+      views().list({ type: target.type });
       return views().edit(target.type, exists ? target.id : undefined);
     }
   }

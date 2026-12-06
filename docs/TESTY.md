@@ -56,7 +56,7 @@ katalogu pakietu.
 | Pakiet | Pliki | Testy | Uwagi |
 |---|---|---|---|
 | `core` | 40 | 690 | w tym `core/test/p2p/`, `core/test/files/`, `core/test/autofill/` i `core/test/save/` |
-| `extension` | 36 | 415 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
+| `extension` | 37 | 425 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
 | `android/core` | 50 | 818 | 5 pomijane bez `PASSHOLDER_INTEROP_TEST=1`; w tym `autofill/` (wektory `core/test-vectors/autofill/`) i `save/` (wektory `core/test-vectors/save/`) |
 | `android/app` | 39 | 222 | Robolectric, zrzuty ekranów; w tym `autofill/`, ekrany autouzupełniania, zapis po odblokowaniu i załączniki (16 klas, po jednym teście), eksport i import ZIP (`TransferZip*`) |
 
@@ -132,6 +132,7 @@ nie parametry funkcji produkcyjnych.
 | `import.test.ts` | `importContents` (wszystkie typy, duplikaty w sejfie i w pliku, ponowny import, wpis za duży, jeden zapis), `allContents`, podsumowanie importu |
 | `plural.test.ts` | odmiana „wpis/wpisy/wpisów” i `skippedFilesPhrase` (zgodny czasownik) |
 | `open-in-tab.test.ts` | tryby strony, przełączanie na otwartą kartę |
+| `ui/workspace.test.ts` | dwie kolumny w karcie (v3.1): pusta prawa kolumna, otwarcie wpisu obok listy i podświetlenie, zapis zostawia wpis otwarty (też nowy), usunięcie i Anuluj czyszczą prawą stronę, pytanie o niezapisane zmiany (Anuluj / Porzuć), brak pytania bez zmian, podświetlenie po wyszukaniu, okienko bez kolumn |
 | `auto-lock.test.ts` | blokada po 15 min na stronie i alarm service workera |
 | `entry-types.test.ts`, `vault-store-types.test.ts` | opis wiersza, wyszukiwanie, sprzątanie, formaty i nazwa pakietu (tylko zmienione pola); `listEntries`/`getEntry`/`putEntry`, odmowa innego typu, za duży wpis, synchronizacja kart i kontaktów |
 | `ui/list-view.test.ts` | zakładki, opis wiersza, wyszukiwanie w obrębie zakładki, powrót na zakładkę typu |
@@ -159,11 +160,14 @@ atrapę `chrome.*` i sparowany sejf (`setupPopup`, `teardownPopup`, `click`, `se
 
 `node extension/scripts/screenshots.mjs <katalog>` (poza `npm test`; potrzebny Playwright z Chromium) pakuje
 `extension/test/screens/harness.ts` (te same atrapy co testy widoków, fałszywe wpisy każdego typu), otwiera
-stronę z `popup.css` w Chromium (360 px, skala 2) i zapisuje `01-loginy.png` … `05-dokumenty.png` (zakładki),
-`06`–`09` (formularze loginu, kontaktu, karty, dokumentu), `10-pole-ukryte-pokazane.png` i panel zapisu
-(`14`–`16`, w rozmiarze ramki 360 × 340). Kończy się błędem,
+stronę z `popup.css` w Chromium (okienko 460 px, skala 2) i zapisuje `01-loginy.png` … `05-dokumenty.png` (zakładki),
+`06`–`09` (formularze loginu, kontaktu, karty, dokumentu), `10-pole-ukryte-pokazane.png` i okno pytania o zapis
+(`14`–`16`, w rozmiarze strony okna 444 × 390). Potem otwiera stronę jako kartę (`index.html?tab`) z otwartym
+loginem: `20-karta-900.png`, `21-karta-1920.png`, `22-karta-2560.png`, `23-karta-3840.png`. Kończy się błędem,
 gdy strona ma poziomy pasek przewijania, zakładki nie mieszczą się w jednym rzędzie albo ich podpis jest
-ucięty, pole wrażliwe jest odkryte (poza zrzutem 10) albo treść panelu wyższa niż 340 px. Zrzutów nie ma w repozytorium.
+ucięty, pole wrażliwe jest odkryte (poza zrzutem 10), treść okna zapisu wyższa niż 390 px, tekst karty ma inny
+rozmiar niż 14 / 15,68 / 18,24 / 22 px albo lista i wpis nie stoją obok siebie od 1920 px (w 900 px ma być sam
+wpis). Zrzutów nie ma w repozytorium.
 Playwright z Chromium nie jest zależnością repozytorium: w kontenerze w chmurze jest zainstalowany, gdzie indziej `npx playwright install chromium`.
 
 ### `android/core` i `android/app`
@@ -499,6 +503,16 @@ zapis), stuknięcie w napis też przełącza. (4) **Import i eksport:** każdy z
 (`.json`, `.zip`, `.csv`), eksport ZIP i JSON, import. (5) **Autouzupełnianie:** podpowiedź „Odblokuj PassHolder” →
 hasło i odcisk → wypełnienie; Anuluj i Wstecz; obrót ekranu w trakcie. (6) **Zapis:** zaloguj się w aplikacji,
 podgląd „Zapisz w PassHolder”, wyjście w tło i powrót, Zapisz (toast). Zapisz wynik i wersję Androida.
+
+**T34. Wersja 3.1: wygląd wtyczki na dużym monitorze.** Windows, monitor większy niż 1080p, wtyczka z nowego
+`extension\dist` przeładowana. (1) **Okienko:** tekst czytelny, 5 zakładek w jednym rzędzie, lista i przyciski
+mieszczą się bez poziomego paska. (2) **Karta na cały ekran:** lista po lewej, kliknięcie wpisu otwiera go po prawej
+(wiersz podświetlony), „+ Dodaj” otwiera nowy po prawej, zapis zostawia wpis otwarty i odświeża listę, Anuluj/Usuń
+czyszczą prawą stronę. (3) **Niezapisane zmiany:** zmień nazwę, kliknij inny wpis → pytanie; Anuluj zostawia zmiany,
+Porzuć otwiera drugi wpis. (4) **Zwężanie okna** poniżej ~1000 px: widać sam otwarty wpis, po Anuluj samą listę;
+poszerzenie przywraca dwie kolumny. (5) **Ctrl +/−** w karcie działa. (6) **Okno pytania o zapis:** zaloguj się na
+stronie testowej, okno mieści treść bez przewijania. (7) **Pozostałe ekrany w karcie** (Plik, Adresy, PIN, Zapis,
+odblokowanie): wyśrodkowana kolumna, czytelny tekst. Zapisz rozdzielczość i skalowanie Windows.
 
 **T35. „Szukaj w PassHolder” (V3.1, Android).** (1) **Sejf otwarty, brak dopasowania:** w aplikacji lub na stronie,
 której nie ma w sejfie, stuknij pole → ostatnia podpowiedź „Szukaj w PassHolder” → wpisz fragment nazwy → wpis →
