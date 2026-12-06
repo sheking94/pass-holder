@@ -87,21 +87,37 @@ private fun subtitle(entry: PhoneEntry): String = when (val f = entry.content.fi
     else -> ""
 }
 
+/** All [entries] whose type matches [group], in input order and without the dataset limit (manual search). */
+fun searchCandidates(group: FillGroup, entries: List<PhoneEntry>): List<PhoneEntry> = entries.filter {
+    when (group) {
+        FillGroup.LOGIN -> it.content.fields is LoginFields
+        FillGroup.CARD -> it.content.fields is CardFields
+        FillGroup.CONTACT -> it.content.fields is ContactFields
+    }
+}
+
+/**
+ * The dataset of one [entry] for [plan], or null when it has no value for the plan's fields
+ * or is a card and [request] is not allowed to receive cards. Does not check domain/app match.
+ */
+fun <Id> datasetFor(plan: FillRequestPlan<Id>, request: AppRequest, entry: PhoneEntry): DatasetSpec<Id>? {
+    if (entry.content.fields is CardFields && !cardAllowed(request)) return null
+    val values = valuesFor(plan, entry)
+    if (values.isEmpty()) return null
+    return DatasetSpec(entry.id, entry.content.name, subtitle(entry), values)
+}
+
 fun <Id> planDatasets(plan: FillRequestPlan<Id>, request: AppRequest, entries: List<PhoneEntry>): List<DatasetSpec<Id>> {
     val candidates: List<PhoneEntry> = when (plan.group) {
-        FillGroup.LOGIN -> matchApp(request, entries.filter { it.content.fields is LoginFields }) {
+        FillGroup.LOGIN -> matchApp(request, searchCandidates(FillGroup.LOGIN, entries)) {
             val f = it.content.fields as LoginFields
             AppCandidate(it.content.name, f.urls, f.androidApps)
         }
 
-        FillGroup.CARD -> if (cardAllowed(request)) entries.filter { it.content.fields is CardFields } else emptyList()
-
-        FillGroup.CONTACT -> entries.filter { it.content.fields is ContactFields }
+        else -> searchCandidates(plan.group, entries)
     }
     return candidates.asSequence()
-        .map { it to valuesFor(plan, it) }
-        .filter { it.second.isNotEmpty() }
+        .mapNotNull { datasetFor(plan, request, it) }
         .take(MAX_DATASETS)
-        .map { (e, values) -> DatasetSpec(e.id, e.content.name, subtitle(e), values) }
         .toList()
 }
