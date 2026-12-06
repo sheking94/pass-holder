@@ -280,8 +280,11 @@ describe("edit tab", () => {
     const { showUnlocked } = await import("../../src/views/locked.ts");
     await showUnlocked();
     await settle(() => app.querySelector("h1")?.textContent === "Edytuj dokument");
-    expect((app.querySelector("input") as HTMLInputElement).value).toBe("Paszport");
-    expect(app.querySelector('input[type="file"]')).not.toBeNull();
+    // The list on the left, the entry's form on the right (views/workspace.ts).
+    expect(app.querySelector(".split-list ul.entries")).not.toBeNull();
+    const form = app.querySelector(".split-detail")!;
+    expect((form.querySelector("input") as HTMLInputElement).value).toBe("Paszport");
+    expect(form.querySelector('input[type="file"]')).not.toBeNull();
   }, 30_000);
 
   it("without an id (or with one that is gone) shows a new form of that type", async () => {

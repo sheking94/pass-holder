@@ -592,6 +592,44 @@ i `test/screens/harness.ts`. Bez rejestracji `views()` rzuca błąd. `backToList
 `fromExtensionPage` w `SaveCandidates` sprawdza teraz pełny początek adresu `chrome-extension://<id>/` jak
 `background.ts` (wcześniej tylko protokół); w praktyce wynik jest ten sam, bo skrypt wtyczki nie działa na stronach innych wtyczek.
 
+## Responsywny wygląd i dwie kolumny w karcie (wersja 3.1)
+
+Projekt: `docs/archive/specs/2026-12-06-responsywna-wtyczka-design.md`, plan: `docs/archive/plany/2026-12-06-responsywna-wtyczka.md`.
+
+**Rozmiary** (`static/popup.css`). Odstępy, nagłówki i listy są w `rem`/`em`, więc rosną razem z tekstem.
+`body { font-size: 1rem }` jest ustawione jawnie, bo Chrome dokłada stronom wtyczek własny arkusz
+(`extension_fonts.css`) ze zmniejszonym tekstem.
+
+| Gdzie | Tekst | Szerokość |
+|---|---|---|
+| okienko wtyczki | 15 px | 460 px (Chrome pozwala najwyżej 800 × 600) |
+| karta (`html.tab`, `body.tab`) | `clamp(14px, 0.4vw + 8px, 22px)`: 14 px do ~1500 px okna, 18 px przy 2560, 22 px od ~3500 | ekrany pojedyncze do 45 rem, układ dwukolumnowy do 100 rem |
+| okno pytania o zapis (`body.panel`) | 14 px | okno 460 × 440 (`PROMPT_WIDTH`, `PROMPT_HEIGHT` w `save/prompt-window.ts`) |
+
+`popup.ts` w karcie dodaje klasę `tab` do `<html>` (rozmiar tekstu) i `<body>` (szerokość).
+
+**Dwie kolumny w karcie** (`src/views/workspace.ts`). W karcie `listView` rysuje się przez `showSplit(...)`:
+`.split` = `.split-list` (zakładki, szukaj, lista, przyciski) + `.split-detail` (formularz wpisu albo „Wybierz wpis
+z listy albo dodaj nowy.”). `editView` sprawdza `hasDetailPane()`: gdy lista jest na stronie, formularz trafia do
+prawej kolumny (`showDetail(id, ...)`), inaczej zastępuje stronę jak w okienku. CSS decyduje o układzie, więc
+zmiana szerokości okna nie przerysowuje widoków:
+
+| Szerokość okna | Widać |
+|---|---|
+| ≥ 1000 px | lista (22–30 rem) i wpis obok siebie, każda kolumna przewija się osobno |
+| < 1000 px | otwarty wpis (klasa `detail-open` na `.split`), a bez otwartego wpisu lista |
+
+- Wybrany wiersz ma `aria-current="true"` (`selectRow`, `markSelectedRow` po każdym przerysowaniu listy; wiersze
+  mają `data-id`).
+- Zapis: `leaveForm(typ, SAVED, id)` rysuje listę od nowa i w karcie otwiera zapisany wpis z powrotem. Anuluj i Usuń
+  zostawiają pustą prawą kolumnę.
+- Niezapisane zmiany: każde zdarzenie `input`/`change` w formularzu ustawia znacznik. Kliknięcie innego wpisu albo
+  „+ Dodaj” idzie przez `leaveDetail(next)`: ze znacznikiem nad formularzem pojawia się `confirmBox` „Masz niezapisane
+  zmiany. Porzucić je?” (Porzuć / Anuluj), bez znacznika `next` od razu.
+- Karta `?edit&type=…&id=…` (załączniki z okienka): `showUnlocked` najpierw pokazuje listę zakładki typu, potem wpis
+  po prawej.
+- Okienko wtyczki nie ma kolumn: jak dotąd jeden widok naraz (`show`).
+
 ## Przepływ autouzupełniania (Chrome)
 
 ```

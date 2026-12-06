@@ -7,8 +7,12 @@
   --accent: #2463eb;
   --danger: #c62828;
   font:
-    13px/1.4 system-ui,
+    15px/1.4 system-ui,
     sans-serif;
+}
+/* In a tab the text grows with the window: 14 px (up to 1500 px wide), 18 px at 2560 px, 22 px at 3500 px and wider. */
+html.tab {
+  font-size: clamp(14px, 0.4vw + 8px, 22px);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -20,22 +24,24 @@
     --danger: #ef5350;
   }
 }
+/* font-size: Chrome's extension_fonts.css gives extension pages a smaller body text (75% on Windows). */
 body {
   margin: 0;
-  width: 360px;
+  width: 460px;
+  font-size: 1rem;
   background: var(--bg);
   color: var(--fg);
 }
 main {
-  padding: 12px;
+  padding: 0.8rem;
 }
 h1 {
-  font-size: 15px;
-  margin: 0 0 12px;
+  font-size: 1.15em;
+  margin: 0 0 0.8rem;
 }
 label {
   display: block;
-  margin: 8px 0 2px;
+  margin: 0.55em 0 0.15em;
   color: var(--muted);
 }
 input[type="text"],
@@ -48,7 +54,7 @@ textarea,
 select {
   box-sizing: border-box;
   width: 100%;
-  padding: 6px 8px;
+  padding: 0.4em 0.55em;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: transparent;
@@ -56,7 +62,7 @@ select {
   font: inherit;
 }
 button {
-  padding: 6px 10px;
+  padding: 0.4em 0.7em;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: transparent;
@@ -79,7 +85,7 @@ button:disabled {
 }
 .row {
   display: flex;
-  gap: 6px;
+  gap: 0.4rem;
   align-items: center;
 }
 .row > .grow {
@@ -88,20 +94,20 @@ button:disabled {
 }
 .actions {
   display: flex;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 0.4rem;
+  margin-top: 0.8rem;
   flex-wrap: wrap;
 }
-/* Five equal tabs, icon above the label, within the 360 px popup. */
+/* Five equal tabs, icon above the label, within the popup's width. */
 .tabs {
   display: flex;
-  gap: 3px;
-  margin-bottom: 8px;
+  gap: 0.2rem;
+  margin-bottom: 0.533rem;
 }
 .tabs button {
   flex: 1 1 0;
   min-width: 0;
-  padding: 4px 1px;
+  padding: 0.267rem 1px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -120,8 +126,8 @@ button:disabled {
   color: var(--accent);
 }
 .status {
-  min-height: 18px;
-  margin-top: 8px;
+  min-height: 1.2rem;
+  margin-top: 0.533rem;
   color: var(--muted);
 }
 .status.error {
@@ -129,16 +135,16 @@ button:disabled {
 }
 ul.entries {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 0.533rem 0 0;
   padding: 0;
-  max-height: 380px;
+  max-height: 20rem;
   overflow-y: auto;
 }
 ul.entries li {
   display: flex;
-  gap: 6px;
+  gap: 0.4rem;
   align-items: center;
-  padding: 6px 0;
+  padding: 0.4rem 0;
   border-top: 1px solid var(--line);
 }
 ul.entries li > .grow {
@@ -148,9 +154,9 @@ ul.entries li > .grow {
 /* The row itself opens the entry: a plain, left-aligned button with the type icon, name and summary. */
 button.entry-open {
   display: flex;
-  gap: 8px;
+  gap: 0.533rem;
   align-items: center;
-  padding: 2px 4px;
+  padding: 0.133rem 0.267rem;
   border: 0;
   text-align: left;
 }
@@ -182,28 +188,28 @@ button.entry-open .user {
 }
 .empty {
   color: var(--muted);
-  padding: 16px 0;
+  padding: 1.067rem 0;
   text-align: center;
 }
 fieldset {
   border: 1px solid var(--line);
   border-radius: 6px;
-  margin: 12px 0 0;
-  padding: 8px;
+  margin: 0.8rem 0 0;
+  padding: 0.533rem;
 }
 legend {
   color: var(--muted);
-  padding: 0 4px;
+  padding: 0 0.267rem;
 }
 .groups {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 2px 8px;
-  margin-top: 6px;
+  gap: 0.133rem 0.533rem;
+  margin-top: 0.4rem;
 }
 .groups label {
   display: flex;
-  gap: 4px;
+  gap: 0.267rem;
   align-items: center;
   margin: 0;
   color: inherit;
@@ -215,28 +221,30 @@ input[type="range"] {
   font-family: ui-monospace, monospace;
 }
 body.tab {
-  margin: 32px auto;
+  width: auto;
+  max-width: 45rem;
+  margin: 2rem auto;
 }
 p {
-  margin: 0 0 8px;
+  margin: 0 0 0.533rem;
 }
 .warning {
   color: var(--danger);
 }
 label.check {
   display: flex;
-  gap: 6px;
+  gap: 0.4rem;
   align-items: flex-start;
   color: inherit;
 }
 .topbar {
   display: flex;
   justify-content: flex-end;
-  margin: -4px 0 8px;
+  margin: -0.267rem 0 0.533rem;
 }
-/* Relative sizes: Chrome gives extension pages body { font-size: 75% }, so a fixed 12px came out larger than the text. */
+/* Relative sizes, so they follow the text size (popup, tab, save question window). */
 button.small {
-  padding: 2px 8px;
+  padding: 0.133rem 0.533rem;
   font-size: 0.92em;
   color: var(--muted);
 }
@@ -247,26 +255,26 @@ button.small {
 .url-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.267rem;
 }
 .url-list + button.small {
-  margin-top: 4px;
+  margin-top: 0.267rem;
 }
 .ok {
   color: var(--accent);
 }
 ol.steps {
-  margin: 0 0 8px;
-  padding-left: 18px;
+  margin: 0 0 0.533rem;
+  padding-left: 1.2rem;
 }
 /* List editors (addresses, apps, custom fields): one row per item, its „Usuń” on the right. */
 .list-rows {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.267rem;
 }
 .list-rows:not(:empty) + button.small {
-  margin-top: 4px;
+  margin-top: 0.267rem;
 }
 .list-row {
   align-items: flex-start;
@@ -274,22 +282,22 @@ ol.steps {
 .field-stack {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.267rem;
 }
 .custom-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.267rem;
 }
 /* A line between items, so a filled label and its value read as one item. */
 .list-row + .list-row {
   border-top: 1px solid var(--line);
-  padding-top: 6px;
+  padding-top: 0.4rem;
 }
 /* Label + value (phones, e-mails) or postal code + city side by side; the first one narrow. */
 .pair {
   display: flex;
-  gap: 4px;
+  gap: 0.267rem;
 }
 .pair > :first-child {
   flex: 0 0 35%;
@@ -309,56 +317,60 @@ textarea {
 /* „Pasujące do tej strony”: matching logins above the full list. */
 .matches h2 {
   font-size: 1em;
-  margin: 8px 0 0;
+  margin: 0.533rem 0 0;
   color: var(--muted);
 }
 .matches {
-  margin-bottom: 8px;
+  margin-bottom: 0.533rem;
 }
-/* save-prompt.html: the panel iframe (360 × 340) on a page. */
+/* save-prompt.html: the save question window (save/prompt-window.ts). */
+body.panel {
+  width: auto;
+  font-size: 14px;
+}
 body.panel main {
-  padding: 10px 12px;
+  padding: 0.667rem 0.8rem;
 }
 .save-head {
   display: flex;
-  gap: 6px;
+  gap: 0.4rem;
   align-items: flex-start;
   justify-content: space-between;
 }
 .save-head h1 {
-  margin: 0 0 6px;
-  font-size: 14px;
+  margin: 0 0 0.4rem;
+  font-size: 1.08em;
 }
 .save-head .close {
-  padding: 0 7px;
+  padding: 0 0.467rem;
   font-size: 1.2em;
   line-height: 1.3;
   border: 0;
 }
 .save-prompt .actions {
-  margin-top: 10px;
+  margin-top: 0.667rem;
 }
 /* Compact, so the editable fields fit the question window without scrolling. */
 .save-prompt label {
-  margin: 6px 0 2px;
+  margin: 0.4rem 0 0.133rem;
 }
 .save-prompt input[type="text"],
 .save-prompt input[type="password"] {
-  padding: 4px 8px;
+  padding: 0.267rem 0.533rem;
 }
 .save-prompt .site {
-  margin-top: 8px;
+  margin-top: 0.533rem;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.9em;
   overflow-wrap: anywhere;
 }
 .save-prompt .status {
-  margin-top: 6px;
+  margin-top: 0.4rem;
   min-height: 0;
 }
 h2 {
-  font-size: 13px;
-  margin: 14px 0 6px;
+  font-size: 1em;
+  margin: 1em 0 0.45em;
 }
 ul.never {
   list-style: none;
@@ -366,7 +378,7 @@ ul.never {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.267rem;
 }
 /* „Załączniki”: one row per file (name, size and state, „Pobierz”, „Usuń”). */
 ul.attachments {
@@ -376,9 +388,9 @@ ul.attachments {
 }
 ul.attachments li {
   display: flex;
-  gap: 6px;
+  gap: 0.4rem;
   align-items: center;
-  padding: 4px 0;
+  padding: 0.267rem 0;
 }
 ul.attachments li + li {
   border-top: 1px solid var(--line);
@@ -393,7 +405,7 @@ ul.attachments .user {
 }
 ul.attachments:not(:empty) + button.small,
 ul.attachments:not(:empty) + input + button.small {
-  margin-top: 4px;
+  margin-top: 0.267rem;
 }
 .name .clip {
   font-weight: normal;
@@ -401,11 +413,77 @@ ul.attachments:not(:empty) + input + button.small {
 }
 /* Inline question (instead of window.confirm, which blocks the extension). */
 .confirm-box {
-  margin-top: 8px;
-  padding: 8px;
+  margin-top: 0.533rem;
+  padding: 0.533rem;
   border: 1px solid var(--line);
   border-radius: 6px;
 }
 .confirm-box .actions {
-  margin-top: 8px;
+  margin-top: 0.533rem;
+}
+/*
+ * The whole extension in a tab (views/workspace.ts): the list and the open entry side by side from 1000 px;
+ * narrower, one of them (the entry while one is open, otherwise the list).
+ */
+body.tab:has(.split) {
+  max-width: 100rem;
+  margin: 0 auto;
+}
+body.tab:has(.split) main {
+  padding: 1rem 1.5rem;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(22rem, 30rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  height: calc(100vh - 2rem);
+}
+.split-list,
+.split-detail {
+  min-width: 0;
+  min-height: 0;
+}
+.split-list {
+  display: flex;
+  flex-direction: column;
+}
+.split-list ul.entries {
+  flex: 1;
+  max-height: none;
+}
+.split-detail {
+  overflow-y: auto;
+  padding: 0 0.5rem 1rem 1.5rem;
+  border-left: 1px solid var(--line);
+}
+.split-detail > .detail-form {
+  max-width: 45rem;
+}
+.split-empty {
+  color: var(--muted);
+  padding-top: 4rem;
+  text-align: center;
+}
+ul.entries li[aria-current="true"] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+@media (max-width: 999px) {
+  body.tab:has(.split) {
+    max-width: 45rem;
+  }
+  .split {
+    display: block;
+    height: auto;
+  }
+  .split.detail-open .split-list,
+  .split:not(.detail-open) .split-detail {
+    display: none;
+  }
+  .split-list ul.entries {
+    max-height: calc(100vh - 16rem);
+  }
+  .split-detail {
+    padding: 0;
+    border-left: 0;
+  }
 }

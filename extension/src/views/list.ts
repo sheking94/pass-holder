@@ -11,6 +11,7 @@ import { store } from "../ui/state.ts";
 import type { FilesOutcome, StoredEntry } from "../vault-store.ts";
 import { skippedNote } from "./notes.ts";
 import { views, type ListOptions } from "./router.ts";
+import { leaveDetail, markSelectedRow, showSplit } from "./workspace.ts";
 
 /**
  * Sentences about the file phase of a sync ("" when nothing happened); error is true when it failed or found
@@ -64,6 +65,11 @@ function copyButton(
   return h("button", { title, onclick }, label);
 }
 
+/** Opens the form of this entry (or a new one); in the tab workspace after asking about unsaved changes. */
+function openEntry(type: p2p.EntryType, id?: string) {
+  leaveDetail(() => void views().edit(type, id));
+}
+
 /** The button that opens the whole entry: icon, name (📎 with attachments, • when not synced) and summary. */
 function openButton(e: StoredEntry) {
   const summary = entrySummary(e.data);
@@ -73,7 +79,7 @@ function openButton(e: StoredEntry) {
     {
       class: "entry-open grow",
       title: `Otwórz: ${e.data.name}`,
-      onclick: () => views().edit(e.data.type, e.id),
+      onclick: () => openEntry(e.data.type, e.id),
     },
     h("span", { class: "icon", "aria-hidden": "true" }, TYPE_INFO[e.data.type].icon),
     h(
@@ -103,7 +109,7 @@ function entryRow(e: StoredEntry, status: HTMLElement, place: RowPlace) {
   const fields = place === "list" && e.data.type === "login" ? e.data.fields : undefined;
   return h(
     "li",
-    {},
+    { "data-id": e.id },
     openButton(e),
     fields &&
       copyButton("Login", "Kopiuj login", () => copyText(fields.username, "login", status), status),
@@ -239,6 +245,7 @@ export function listView({ message = "", error = false, type }: ListOptions = {}
         ? [h("li", { class: "empty" }, query ? "Nic nie pasuje." : "Brak wpisów. Dodaj pierwszy.")]
         : rows.map((e) => entryRow(e, status, "list"))),
     );
+    markSelectedRow();
   };
   const refresh = () => {
     renderList();
@@ -256,14 +263,15 @@ export function listView({ message = "", error = false, type }: ListOptions = {}
   tabs.markTab();
   search.addEventListener("input", renderList);
 
-  show(
+  // In a tab the list is the left column of the workspace, with the open entry on the right.
+  (IN_TAB ? showSplit : show)(
     openInTabButton(),
     tabs.node,
     h(
       "div",
       { class: "row" },
       h("div", { class: "grow" }, search),
-      h("button", { class: "primary", onclick: () => views().edit(currentType) }, "+ Dodaj"),
+      h("button", { class: "primary", onclick: () => openEntry(currentType) }, "+ Dodaj"),
     ),
     matches.node,
     list,
