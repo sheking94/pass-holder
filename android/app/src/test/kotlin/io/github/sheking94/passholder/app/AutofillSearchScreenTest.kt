@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -36,9 +39,9 @@ class AutofillSearchScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun row(id: String, name: String, username: String, password: String) = SearchRow(
+    private fun row(id: String, name: String, username: String, password: String, fillable: Boolean = true) = SearchRow(
         PhoneEntry(id, 1, EntryData(EntryContent(name, "", LoginFields(username, password), emptyList()), Hlc(1, 0, "d"))),
-        DatasetSpec(id, name, username, emptyList()),
+        if (fillable) DatasetSpec(id, name, username, emptyList()) else null,
     )
 
     @Test
@@ -47,6 +50,7 @@ class AutofillSearchScreenTest {
         val rows = listOf(
             row("1", "github.com", "jan.kowalski@example.com", "Tajne-haslo-2026"),
             row("2", "gitlab.com", "jan.kowalski", "Inne-haslo-2026"),
+            row("3", "bank.pl", "", "Bez-loginu-2026", fillable = false),
         )
         compose.setContent {
             PassHolderTheme {
@@ -63,7 +67,13 @@ class AutofillSearchScreenTest {
         }
         compose.onNodeWithText("Szukaj w PassHolder").assertExists()
         compose.onNodeWithText("gitlab.com").assertExists()
-        compose.onNodeWithText("Szukaj…").performTextInput("hub")
+        // No values for the fields: "Wpisz" is off.
+        compose.onNodeWithText("bank.pl").performClick()
+        compose.onNodeWithText("Wpisz").assertIsNotEnabled()
+        compose.onNodeWithText("Szukaj…").performTextInput("zzz")
+        compose.onNodeWithText("Nic nie pasuje.").assertExists()
+        compose.onNode(hasSetTextAction()).performTextClearance()
+        compose.onNode(hasSetTextAction()).performTextInput("hub")
         compose.onNodeWithText("gitlab.com").assertDoesNotExist()
         compose.onNodeWithText("github.com").performClick()
         compose.onNodeWithText("Wpisz").assertIsEnabled()

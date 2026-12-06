@@ -31,12 +31,12 @@ import io.github.sheking94.passholder.app.UiTexts
 import io.github.sheking94.passholder.app.autofill.CopyAction
 import io.github.sheking94.passholder.app.autofill.SearchRow
 import io.github.sheking94.passholder.app.autofill.copyActions
+import io.github.sheking94.passholder.app.autofill.searchMatches
 import io.github.sheking94.passholder.app.entries.EntryType
 import io.github.sheking94.passholder.app.entries.entrySummary
-import io.github.sheking94.passholder.app.entries.matchesQuery
 
 /**
- * The screen behind "Szukaj w PassHolder": the phrase narrows [rows], a tapped row shows "Wpisz" (off without
+ * The screen behind "Szukaj w PassHolder": the phrase narrows [rows] ([searchMatches]), a tapped row shows "Wpisz" (off without
  * [SearchRow.fill]) and the values to copy. Only the phrase and the open row are kept here; [status] says what was copied.
  */
 @Composable
@@ -49,7 +49,7 @@ fun AutofillSearchScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
-    val shown = rows.filter { query.isBlank() || matchesQuery(it.entry.content, query) }
+    val shown = rows.filter { query.isBlank() || searchMatches(it.entry.content, query) }
 
     Column(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(UiTexts.SEARCH_TITLE, style = MaterialTheme.typography.headlineSmall)
@@ -64,7 +64,13 @@ fun AutofillSearchScreen(
             if (shown.isEmpty()) item { Text("Nic nie pasuje.", Modifier.padding(vertical = 16.dp)) }
             items(shown, key = { it.entry.id }) { row ->
                 val id = row.entry.id
-                SearchEntryRow(row, open = expanded == id, onToggle = { expanded = if (expanded == id) null else id }, onFill, onCopy)
+                SearchEntryRow(
+                    row = row,
+                    open = expanded == id,
+                    onToggle = { expanded = if (expanded == id) null else id },
+                    onFill = onFill,
+                    onCopy = onCopy,
+                )
                 HorizontalDivider()
             }
         }

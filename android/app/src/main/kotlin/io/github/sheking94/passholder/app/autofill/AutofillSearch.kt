@@ -6,12 +6,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import io.github.sheking94.passholder.app.PassHolderApp
+import io.github.sheking94.passholder.app.entries.matchesQuery
 import io.github.sheking94.passholder.core.autofill.DatasetSpec
 import io.github.sheking94.passholder.core.autofill.datasetFor
 import io.github.sheking94.passholder.core.autofill.planRequest
 import io.github.sheking94.passholder.core.autofill.searchCandidates
 import io.github.sheking94.passholder.core.p2p.CardFields
 import io.github.sheking94.passholder.core.p2p.ContactFields
+import io.github.sheking94.passholder.core.p2p.EntryContent
+import io.github.sheking94.passholder.core.p2p.LabeledValue
 import io.github.sheking94.passholder.core.p2p.LoginFields
 import io.github.sheking94.passholder.core.p2p.PhoneEntry
 
@@ -48,6 +51,19 @@ fun loadRows(app: PassHolderApp, request: ParsedRequest): List<SearchRow> {
     val verified = app.appTrust.verify(request.app)
     return searchCandidates(plan.group, app.phoneStore.entries()).map { SearchRow(it, datasetFor(plan, verified, it)) }
 }
+
+/**
+ * Whether [content] matches the search phrase [query]: name and summary like the main list ([matchesQuery]), and for a
+ * login also its web addresses (spec: "nazwa, login, adresy").
+ */
+fun searchMatches(content: EntryContent, query: String): Boolean {
+    if (matchesQuery(content, query)) return true
+    val urls = (content.fields as? LoginFields)?.urls ?: return false
+    return urls.any { it.contains(query.trim(), ignoreCase = true) }
+}
+
+/** The first value that is not empty, or "" when none. */
+private fun List<LabeledValue>.firstValue(): String = firstOrNull { it.value.isNotEmpty() }?.value.orEmpty()
 
 private val WHITESPACE = Regex("\\s+")
 

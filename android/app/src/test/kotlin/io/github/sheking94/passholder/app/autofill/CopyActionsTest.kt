@@ -10,9 +10,11 @@ import io.github.sheking94.passholder.core.p2p.LabeledValue
 import io.github.sheking94.passholder.core.p2p.LoginFields
 import io.github.sheking94.passholder.core.p2p.PhoneEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What the search screen offers to copy for each entry type. */
+/** What the search screen offers to copy for each entry type, and which phrases find an entry. */
 class CopyActionsTest {
     private fun entry(fields: EntryFields) = PhoneEntry("e", 1, EntryData(EntryContent("Wpis", "", fields, emptyList()), Hlc(1, 0, "d")))
 
@@ -55,5 +57,13 @@ class CopyActionsTest {
     fun `empty values are left out`() {
         assertEquals(listOf(CopyAction("Kopiuj hasło", "pw", true, "hasło")), copyActions(entry(LoginFields("", "pw"))))
         assertEquals(emptyList<CopyAction>(), copyActions(entry(CardFields("", "", "", "", ""))))
+    }
+
+    @Test
+    fun `search also matches a login's web address`() {
+        val login = EntryContent("Praca", "", LoginFields("jan", "pw", urls = listOf("https://intranet.example.com")), emptyList())
+        assertTrue(searchMatches(login, " Intranet "))
+        assertTrue(searchMatches(login, "jan"))
+        assertFalse(searchMatches(login, "github"))
     }
 }
