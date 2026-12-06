@@ -2,6 +2,7 @@ import { AUTO_LOCK_ALARM, onAutoLockAlarm, scheduleAutoLock } from "./auto-lock.
 import { CLEAR_AFTER_MINUTES, CLEAR_CLIPBOARD_ALARM, type ClipboardMessage } from "./clipboard.ts";
 import {
   chromeFillTabApi,
+  FILL_COMMAND,
   fillTab,
   onFillCommand,
   type FillMessage,
@@ -175,7 +176,7 @@ chrome.permissions.onRemoved.addListener(() => void syncSave());
 chrome.tabs.onRemoved.addListener((tabId) => void saveCandidates.onTabRemoved(tabId));
 
 chrome.commands.onCommand.addListener((command, tab) => {
-  if (command !== "fill-login") return;
+  if (command !== FILL_COMMAND) return;
   onFillCommand(newStore(), chromeFillTabApi(), tab, () => chrome.action.openPopup()).catch(
     (error: unknown) => console.warn("PassHolder: fill command failed", error),
   );

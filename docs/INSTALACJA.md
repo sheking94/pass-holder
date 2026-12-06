@@ -229,8 +229,9 @@ dopiero po **Zapisz** w „Adresy telefonu” (wtedy Chrome pyta o zgodę).
 - **Wtyczka:** **+ Dodaj** (z generatorem haseł), kopiowanie loginu i hasła (schowek czyszczony po minucie),
   **PIN**, **Plik** (import i eksport), **Adresy telefonu**, **Otwórz w karcie ↗** (opis: [FUNKCJE.md](FUNKCJE.md)).
 - **Autouzupełnianie:** na stronie logowania okienko pokazuje „Pasujące do tej strony” → **Wypełnij**; skrót
-  `Ctrl+Shift+L` wypełnia od razu, gdy pasuje jeden login. Skrót zmienisz w `chrome://extensions/shortcuts`
-  (przy PassHolder, „Wypełnij login na tej stronie”). Opis: [FUNKCJE.md](FUNKCJE.md#autouzupełnianie).
+  `Alt+Shift+L` wypełnia od razu, gdy pasuje jeden login. Skrót zmienisz w `chrome://extensions/shortcuts`
+  (przy PassHolder, „Wypełnij login na tej stronie”). Wtyczka zainstalowana przed V3.1 zostaje przy starym
+  skrócie (albo pustym, gdy był zajęty): ustaw go tam ręcznie albo usuń i dodaj wtyczkę ponownie. Opis: [FUNKCJE.md](FUNKCJE.md#autouzupełnianie).
 - **Pytanie o zapis:** **Zapis** → **Pytaj o zapis haseł** (domyślnie wyłączone); Chrome pyta o dostęp do
   wszystkich stron: zezwól. Karty otwarte wcześniej przeładuj. Po zalogowaniu na stronie panel pyta, czy zapisać
   login. Opis i ograniczenia: [FUNKCJE.md](FUNKCJE.md#pytanie-o-zapis).

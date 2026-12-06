@@ -637,7 +637,7 @@ zmiana szerokości okna nie przerysowuje widoków:
 ```
  okienko (list.ts)                    service worker (background.ts)              strona (wszystkie ramki)
  „Wypełnij” ── {fill, entryId, tabId} ──► strona wtyczki (sender.id i sender.url)?  ──nie──► ignoruje
- skrót Ctrl+Shift+L ── onCommand ───────► fillTab:
+ skrót Alt+Shift+L ── onCommand ────────► fillTab:
                                            sejf odblokowany? wpis → planFor
                                            tabs.get(tabId) → adres (http/https)
                                            login: matchLogins; karta: https
@@ -848,7 +848,7 @@ wszystkie 5 grup poprawek zrobione, PR #51–#55).
 | V3-N1, V3-N2 | grupa 4 (PR #52): host pamięta przyjęte pierwsze wiadomości Noise (kopia → 400) i trzyma ≤ 4 sesje na urządzenie; tryb Synchronizacja liczy aktywność tylko po udanej synchronizacji, pliku lub parowaniu; 403 dla obcego `Origin`, 415 bez JSON; odpowiada tylko w Wi-Fi, Ethernecie i Tailscale ([SYNCHRONIZACJA.md](SYNCHRONIZACJA.md#61-serwer-http-synchttpserverkt)) |
 | V3 (2026-11-15) | pełny przegląd po V3: 0 K, 0 W, 4 S, 7 N, 5 I; poprawki w grupach 1–5, PR #51–#55 ([archive/PRZEGLAD_BEZPIECZENSTWA_V3.md](archive/PRZEGLAD_BEZPIECZENSTWA_V3.md)) |
 | V3-S1, V3-N3, V3-S4, V3-I4 | grupa 1: pytanie o zapis w osobnym oknie wtyczki z odznaką, tylko zdarzenia użytkownika, stare hasło w „Poprzednie hasło”; kontakt i karta tylko w widocznych polach formularza z kursorem; `fill` i `password-copied` tylko ze stron wtyczki ([FUNKCJE.md](FUNKCJE.md#pytanie-o-zapis)) |
-| V3-S2, V3-N5 | grupa 2: subdomena pasuje tylko w obrębie domeny rejestrowalnej z wbudowanej listy sufiksów publicznych (TS i Kotlin, ta sama lista); Ctrl+Shift+L wypełnia tylko login dokładnego hosta; pytanie o zapis (wtyczka i telefon) zmienia hasło tylko we wpisie dokładnego hosta; Android: strona bez schematu = `http` ([FUNKCJE.md](FUNKCJE.md#autouzupełnianie)) |
+| V3-S2, V3-N5 | grupa 2: subdomena pasuje tylko w obrębie domeny rejestrowalnej z wbudowanej listy sufiksów publicznych (TS i Kotlin, ta sama lista); skrót wypełniania (wtedy Ctrl+Shift+L, od V3.1 Alt+Shift+L) wypełnia tylko login dokładnego hosta; pytanie o zapis (wtyczka i telefon) zmienia hasło tylko we wpisie dokładnego hosta; Android: strona bez schematu = `http` ([FUNKCJE.md](FUNKCJE.md#autouzupełnianie)) |
 | V3-S3 | przeglądarki rozpoznawane po certyfikacie podpisu, aplikacje wpisu po zapamiętanym certyfikacie (`AppTrust.kt`, [FUNKCJE.md](FUNKCJE.md#android-1)) |
 | V3 grupa 5 (PR #54) | N4: próby PIN-u pod `navigator.locks`; N6: hasło główne przed eksportem (wtyczka `confirmMasterPassword`, telefon `confirmExport`); N7: `distributionSha256Sum` i `.github/workflows/ci.yml`; I1: SPEC §8 i PIN w FUNKCJE; I2: wtyczka odrzuca starszy HLC; I3: „Odłącz” kasuje `saveNever` i `saveCandidates` (HMAC schowka nie, uzasadnienie w raporcie); I5: granice KDF przy odczycie z dysku |
 

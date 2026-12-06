@@ -15,6 +15,11 @@ export const NO_FIELDS = {
   contact: "Nie znaleziono pól adresu",
 } as const;
 
+/** The command in manifest.json that fills the page's login. */
+export const FILL_COMMAND = "fill-login";
+/** Where the user sets extension shortcuts (Chrome leaves a suggested key out when something else holds it). */
+export const SHORTCUTS_PAGE = "chrome://extensions/shortcuts";
+
 export interface FillTabApi {
   get(tabId: number): Promise<{ id?: number; url?: string }>;
   /**
@@ -81,7 +86,7 @@ export async function fillTab(
 }
 
 /**
- * The Ctrl+Shift+L shortcut: fills when exactly one login is saved for the page's exact host, otherwise shows the popup
+ * The fill shortcut (Alt+Shift+L by default): fills when exactly one login is saved for the page's exact host, otherwise shows the popup
  * (a subdomain match always needs a choice there, review V3-S2).
  */
 export async function onFillCommand(

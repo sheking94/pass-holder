@@ -1,9 +1,9 @@
 import { p2p } from "@passholder/core";
 import { matchSavedLogins } from "../autofill/saved-logins.ts";
-import { UNSUPPORTED_PAGE } from "../autofill/fill-tab.ts";
+import { SHORTCUTS_PAGE, UNSUPPORTED_PAGE } from "../autofill/fill-tab.ts";
 import { TYPE_INFO, entrySummary, matchesQuery } from "../entry-types.ts";
 import { errorMessage } from "../error-messages.ts";
-import { activeTab, requestFill } from "../ui/active-tab.ts";
+import { activeTab, fillShortcut, requestFill } from "../ui/active-tab.ts";
 import { copySecret, copyText } from "../ui/copy.ts";
 import { busy, h, setStatus, show, statusLine } from "../ui/dom.ts";
 import { IN_TAB, openInTabButton } from "../ui/page.ts";
@@ -161,10 +161,36 @@ function matchesSection(status: HTMLElement) {
         : [
             h("h2", {}, "Pasujące do tej strony"),
             h("ul", { class: "entries" }, ...shown.map((e) => entryRow(e, status, "matches"))),
+            shortcutHint(),
           ]),
     );
   };
   return { node, render };
+}
+
+/**
+ * The fill shortcut under the matches. Chrome gives the suggested key only when nothing else holds it, so an
+ * unassigned shortcut gets a button to the page where the user picks one.
+ */
+function shortcutHint(): HTMLElement {
+  const node = h("p", { class: "hint shortcut" });
+  void fillShortcut()
+    .catch(() => "")
+    .then((key) =>
+      node.replaceChildren(
+        ...(key
+          ? [`Skrót wypełniania: ${key}`]
+          : [
+              "Skrót wypełniania nie jest ustawiony (zajął go Chrome albo inna wtyczka). ",
+              h(
+                "button",
+                { onclick: () => void chrome.tabs.create({ url: SHORTCUTS_PAGE }) },
+                "Ustaw skrót",
+              ),
+            ]),
+      ),
+    );
+  return node;
 }
 
 /** Syncs with the phone and says what happened (entries, skipped addresses, files). */

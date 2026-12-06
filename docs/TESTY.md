@@ -56,7 +56,7 @@ katalogu pakietu.
 | Pakiet | Pliki | Testy | Uwagi |
 |---|---|---|---|
 | `core` | 40 | 690 | w tym `core/test/p2p/`, `core/test/files/`, `core/test/autofill/` i `core/test/save/` |
-| `extension` | 37 | 425 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
+| `extension` | 37 | 427 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
 | `android/core` | 50 | 818 | 5 pomijane bez `PASSHOLDER_INTEROP_TEST=1`; w tym `autofill/` (wektory `core/test-vectors/autofill/`) i `save/` (wektory `core/test-vectors/save/`) |
 | `android/app` | 39 | 222 | Robolectric, zrzuty ekranów; w tym `autofill/`, ekrany autouzupełniania, zapis po odblokowaniu i załączniki (16 klas, po jednym teście), eksport i import ZIP (`TransferZip*`) |
 
@@ -316,7 +316,7 @@ zapisie pliku i powrocie z wyboru przed 60 s sejf jest otwarty; po ponad 60 s za
 odblokowany. (1) **Login:** wpis z adresem strony logowania (np. `https://github.com/login`) → otwórz tę stronę →
 okienko: u góry „Pasujące do tej strony” → **Wypełnij**: login i hasło wpisane, okienko się zamyka; strona
 przyjmuje je jak wpisane ręcznie (przycisk „Zaloguj” aktywny). Na stronie z innej domeny sekcji nie ma.
-(2) **Skrót przy jednym loginie:** `Ctrl+Shift+L` na tej stronie wypełnia bez okienka. (3) **Dwa loginy** na ten sam
+(2) **Skrót przy jednym loginie:** `Alt+Shift+L` na tej stronie wypełnia bez okienka. (3) **Dwa loginy** na ten sam
 adres: skrót otwiera okienko z oboma w sekcji; **Wypełnij** wpisuje wybrany. Po zablokowaniu sejfu skrót też
 otwiera okienko. Skrót zmieniony w `chrome://extensions/shortcuts` działa. (4) **Karta:** wpis karty → sklep ze
 sklepowym formularzem na `https` → okienko, zakładka Karty → **Wypełnij**: numer, ważność, CVC, imię i nazwisko.
@@ -470,7 +470,7 @@ stronie wybierz „Nigdy” w pytaniu o zapis, potem „Odłącz tę przeglądar
 znowu się pojawia. (5) **CI (N7):** po scaleniu na GitHubie zakładka Actions → „CI” zielone. Zapisz wynik i wersję Chrome.
 
 **T30. Przegląd V3, grupa 2 (dopasowanie adresów).** Sejf otwarty, jeden login z adresem `example.com` (albo
-własną domeną z subdomeną). (1) **Skrót (S2):** na `https://x.example.com` Ctrl+Shift+L otwiera okienko zamiast
+własną domeną z subdomeną). (1) **Skrót (S2):** na `https://x.example.com` Alt+Shift+L otwiera okienko zamiast
 wypełniać; „Pasujące do tej strony” nadal pokazuje login, **Wypełnij** działa. Na `https://example.com` skrót
 wypełnia od razu. (2) **Zapis (S2):** pytanie o zapis włączone, na subdomenie zaloguj się tym samym loginem z innym
 hasłem: okno mówi „Nowy login”, wpis `example.com` zostaje bez zmian. (3) **PSL:** login z adresem `github.io`
@@ -522,6 +522,13 @@ ekran wyszukiwania → „Wpisz” → stuknij pokazaną podpowiedź: pola wype�
 Gboard):** na końcu przypięte „Szukaj…”, także gdy dopasowań jest wiele. (5) **Karta na stronie `http`:** pole karty →
 „Szukaj w PassHolder” → karta → „Wpisz” nieaktywne, kopiowanie działa. Anuluj/Wstecz zamykają bez wypełnienia, sejf
 zablokowany. Zapisz wynik i wersję Androida.
+
+**T36. Skrót wypełniania Alt+Shift+L (V3.1, wtyczka).** (1) **Nowa instalacja:** usuń wtyczkę, dodaj ponownie
+(Load unpacked) → `chrome://extensions/shortcuts`: przy PassHolder „Alt+Shift+L”. (2) **Okienko:** na stronie z
+jednym pasującym loginem otwórz okienko → pod „Pasujące do tej strony” napis „Skrót wypełniania: Alt+Shift+L”.
+(3) **Skrót:** zamknij okienko, `Alt+Shift+L` → login wypełniony bez okienka. (4) **Brak skrótu:** w
+`chrome://extensions/shortcuts` usuń skrót PassHolder → okienko pokazuje „Skrót wypełniania nie jest ustawiony” →
+**Ustaw skrót** otwiera `chrome://extensions/shortcuts`. Zapisz wynik i wersję Chrome.
 
 ## Formatowanie i lint (przegląd czystości V3, CN1)
 
