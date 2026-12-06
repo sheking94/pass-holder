@@ -61,6 +61,22 @@ describe("autofill in the list view", () => {
     ).toEqual(["Bank", "Poczta"]);
   }, 30_000);
 
+  it("names the fill shortcut under the matches", async () => {
+    const { app } = await open({ activeTab: TAB });
+    const section = await shownMatches(app);
+    const hint = await settle(() => section.querySelector(".shortcut"));
+    expect(hint!.textContent).toBe("Skrót wypełniania: Alt+Shift+L");
+  }, 30_000);
+
+  it("says when Chrome left the fill shortcut unassigned and opens the shortcut settings", async () => {
+    const { app, createdTabs } = await open({ activeTab: TAB, fillShortcut: "" });
+    const section = await shownMatches(app);
+    const hint = await settle(() => section.querySelector(".shortcut"));
+    expect(hint!.textContent).toContain("Skrót wypełniania nie jest ustawiony");
+    await click(byText(section, "Ustaw skrót"));
+    expect(createdTabs).toEqual(["chrome://extensions/shortcuts"]);
+  }, 30_000);
+
   it("hides the section when nothing matches", async () => {
     const { app } = await open({ activeTab: { id: 7, url: "https://example.org/" } });
     await click(app);

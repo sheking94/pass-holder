@@ -427,9 +427,13 @@ sejfu w polach innych aplikacji i przeglądarek ([niżej](#android-1)).
 - **Karta i kontakt:** wiersz na zakładce Karty i Kontakty ma **Wypełnij** (tylko w okienku, nie w karcie
   PassHolder). Karta: tylko na stronach `https` (i `localhost`); kontakt: imię, nazwisko, e-mail, telefon,
   pierwszy adres i data urodzenia. Ważność karty dzielona na miesiąc i rok zależnie od pól i opcji `<select>`.
-- **Skrót** `Ctrl+Shift+L` (Mac: `Command+Shift+L`): przy dokładnie jednym loginie zapisanym dla tego samego hosta
-  wypełnia od razu, w pozostałych przypadkach (zero lub kilka, login pasujący tylko jako subdomena, zablokowany
-  sejf) otwiera okienko, gdzie wybiera się **Wypełnij**. Zmiana skrótu: `chrome://extensions/shortcuts`.
+- **Skrót** `Alt+Shift+L` (Mac: `Command+Shift+L`; do V3.1 był `Ctrl+Shift+L`): przy dokładnie jednym loginie
+  zapisanym dla tego samego hosta wypełnia od razu, w pozostałych przypadkach (zero lub kilka, login pasujący tylko
+  jako subdomena, zablokowany sejf) otwiera okienko, gdzie wybiera się **Wypełnij**. Zmiana skrótu:
+  `chrome://extensions/shortcuts`. Chrome przypisuje proponowany skrót tylko przy instalacji i tylko gdy nikt go nie
+  zajął (Chrome, inna wtyczka); inaczej skrót zostaje pusty. Dlatego pod „Pasujące do tej strony” okienko pokazuje
+  „Skrót wypełniania: …” albo „Skrót wypełniania nie jest ustawiony” z przyciskiem **Ustaw skrót** (otwiera
+  `chrome://extensions/shortcuts`). Odczyt: `chrome.commands.getAll()` (`fillShortcut` w `ui/active-tab.ts`).
 - **Jak wpisuje:** pola rozpoznaje po `autocomplete`, typie, nazwie, etykiecie i placeholderze (polskie i
   angielskie słowa); wpisuje przez setter prototypu i wysyła `input` oraz `change`, więc działa z React/Vue. Pomija
   pola ukryte, wyłączone, tylko do odczytu i `type=hidden`; pusta wartość nie nadpisuje pola; `new-password`

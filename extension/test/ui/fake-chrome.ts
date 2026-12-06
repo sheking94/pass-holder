@@ -70,6 +70,8 @@ export async function setupPopup(
     saveAnswer?: ActionResult;
     /** Host permissions: held (default: everything is allowed) and what permissions.request answers. */
     permissions?: { held?: string[]; requestResult?: boolean };
+    /** The key Chrome gave the fill command; "" when unassigned (default "Alt+Shift+L"). */
+    fillShortcut?: string;
   } = {},
 ) {
   document.body.replaceChildren();
@@ -124,6 +126,11 @@ export async function setupPopup(
         create: async ({ url }: { url: string }) => void createdTabs.push(url),
       }),
       permissions: strict("chrome.permissions", permissionsApi),
+      commands: strict("chrome.commands", {
+        getAll: async () => [
+          { name: "fill-login", shortcut: options.fillShortcut ?? "Alt+Shift+L" },
+        ],
+      }),
     }),
   );
   const close = vi.fn();
