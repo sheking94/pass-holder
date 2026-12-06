@@ -53,7 +53,7 @@ internal class EntriesModel(
     override fun copyText(label: String, value: String) {
         if (value.isEmpty()) return
         SecureClipboard.copyText(context, label, value)
-        ui.showStatus("Skopiowano $label.")
+        ui.showStatus(UiTexts.copied(label))
     }
 
     /**
@@ -63,7 +63,7 @@ internal class EntriesModel(
     override fun copySecret(label: String, value: String) {
         if (value.isEmpty()) return
         SecureClipboard.copyPassword(context, label, value)
-        ui.showStatus("Skopiowano $label. Schowek zostanie wyczyszczony za ${SecureClipboard.CLEAR_AFTER_MINUTES} min.")
+        ui.showStatus(UiTexts.copiedSecret(label))
     }
 
     override fun generatorOptions(): GeneratorOptions = settings.generatorOptions

@@ -10,9 +10,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import io.github.sheking94.passholder.app.PassHolderApp
 import io.github.sheking94.passholder.app.SecureClipboard
+import io.github.sheking94.passholder.app.UiTexts
 import io.github.sheking94.passholder.app.entries.matchesQuery
 import io.github.sheking94.passholder.app.ui.AutofillSearchScreen
+import io.github.sheking94.passholder.core.autofill.AppRequest
 import io.github.sheking94.passholder.core.autofill.DatasetSpec
+import io.github.sheking94.passholder.core.autofill.FillRequestPlan
 import io.github.sheking94.passholder.core.autofill.datasetFor
 import io.github.sheking94.passholder.core.autofill.planRequest
 import io.github.sheking94.passholder.core.autofill.searchCandidates
@@ -34,23 +37,43 @@ data class CopyAction(val label: String, val value: String, val secret: Boolean,
 
 /**
  * The search screen's decrypted rows and its status line (what was copied): survive a rotation, never in the saved
- * instance state or an Intent. [clear] drops both (the vault locked, the screen closed).
+ * instance state or an Intent. [clear] drops both (the vault locked), [close] for good (the screen closed).
  */
 class SearchModel : ViewModel() {
     var rows: List<SearchRow> by mutableStateOf(emptyList())
+        private set
     var status: String? by mutableStateOf(null)
+        private set
+
+    /** Set by [close]: rows loaded later (afterUnlock still running on Dispatchers.IO) are dropped, not shown. */
+    private var closed = false
+
+    /** Shows [rows] loaded off the main thread, unless the screen was closed meanwhile. */
+    @Synchronized
+    fun show(rows: List<SearchRow>) {
+        if (!closed) this.rows = rows
+    }
 
     /** Copies [action] like the app does ([copyValue]) and says so on the status line; the screen stays open. */
     fun copy(context: Context, action: CopyAction) {
         status = copyValue(context, action)
     }
 
+    /** The vault locked: drops the rows; the next unlock shows them again. */
+    @Synchronized
     fun clear() {
         rows = emptyList()
         status = null
     }
 
-    override fun onCleared() = clear()
+    /** The screen closed for good: drops the rows and ignores any that arrive later. */
+    @Synchronized
+    fun close() {
+        closed = true
+        clear()
+    }
+
+    override fun onCleared() = close()
 }
 
 /**
@@ -60,9 +83,12 @@ class SearchModel : ViewModel() {
 fun loadRows(app: PassHolderApp, request: ParsedRequest): List<SearchRow> {
     val plan = planRequest(request.nodes) ?: return emptyList()
     // Verified flags decide whether a card may go to this page (D3), as for the automatic suggestions.
-    val verified = app.appTrust.verify(request.app)
-    return searchCandidates(plan.group, app.phoneStore.entries()).map { SearchRow(it, datasetFor(plan, verified, it)) }
+    return searchRows(plan, app.appTrust.verify(request.app), searchCandidates(plan.group, app.phoneStore.entries()))
 }
+
+/** [candidates] (entries of [plan]'s type) as rows, each with its dataset for [plan]'s fields of the [verified] app. */
+fun searchRows(plan: FillRequestPlan<AutofillId>, verified: AppRequest, candidates: List<PhoneEntry>): List<SearchRow> =
+    candidates.map { SearchRow(it, datasetFor(plan, verified, it)) }
 
 /**
  * Whether [content] matches the search phrase [query]: name and summary like the main list ([matchesQuery]), and for a
@@ -80,10 +106,10 @@ fun searchMatches(content: EntryContent, query: String): Boolean {
  */
 fun copyValue(context: Context, action: CopyAction): String = if (action.secret) {
     SecureClipboard.copyPassword(context, action.clipLabel, action.value)
-    "Skopiowano ${action.clipLabel}. Schowek zostanie wyczyszczony za ${SecureClipboard.CLEAR_AFTER_MINUTES} min."
+    UiTexts.copiedSecret(action.clipLabel)
 } else {
     SecureClipboard.copyText(context, action.clipLabel, action.value)
-    "Skopiowano ${action.clipLabel}."
+    UiTexts.copied(action.clipLabel)
 }
 
 /**

@@ -4,8 +4,8 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import android.view.autofill.AutofillManager
-import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.ViewModelProvider
 import io.github.sheking94.passholder.app.PassHolderApp
 
 /**
@@ -14,12 +14,15 @@ import io.github.sheking94.passholder.app.PassHolderApp
  * it at once (EXTRA_AUTHENTICATION_RESULT); see [AutofillAuthActivity] for the unlock, the D1 lock and cancelling.
  */
 class AutofillSearchActivity : AutofillAuthActivity() {
-    private val search: SearchModel by viewModels()
+    private lateinit var search: SearchModel
     private lateinit var request: ParsedRequest
 
     override val skipsUnlockWhenOpen = true
 
     override fun prepare(): Boolean {
+        // Here, on the main thread (afterUnlock runs on Dispatchers.IO), and first: onCancelled needs it also
+        // when there is no request.
+        search = ViewModelProvider(this)[SearchModel::class.java]
         val parsed = try {
             app.autofillRequest(intent)
         } catch (e: Exception) {
@@ -27,14 +30,12 @@ class AutofillSearchActivity : AutofillAuthActivity() {
             null
         } ?: return false
         request = parsed
-        // Created here, on the main thread: afterUnlock runs on Dispatchers.IO.
-        search.rows
         return true
     }
 
     override fun afterUnlock(): AfterUnlock {
         // Loaded before the screen shows, so the list is there at once.
-        search.rows = loadRows(app, request)
+        search.show(loadRows(app, request))
         return AfterUnlock.Stay
     }
 
@@ -56,5 +57,5 @@ class AutofillSearchActivity : AutofillAuthActivity() {
 
     override fun onLockedWhileOpen() = search.clear()
 
-    override fun onCancelled() = search.clear()
+    override fun onCancelled() = search.close()
 }

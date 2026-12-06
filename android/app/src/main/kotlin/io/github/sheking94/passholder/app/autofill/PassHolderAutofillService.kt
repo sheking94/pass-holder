@@ -16,28 +16,43 @@ import android.util.Log
 import android.view.autofill.AutofillId
 import android.view.inputmethod.InlineSuggestionsRequest
 import io.github.sheking94.passholder.app.PassHolderApp
+import io.github.sheking94.passholder.core.autofill.AppRequest
 import io.github.sheking94.passholder.core.autofill.DatasetSpec
 import io.github.sheking94.passholder.core.autofill.FillRequestPlan
 import io.github.sheking94.passholder.core.autofill.planDatasets
 import io.github.sheking94.passholder.core.autofill.planRequest
 import io.github.sheking94.passholder.core.autofill.searchCandidates
 import io.github.sheking94.passholder.core.p2p.LoginFields
+import io.github.sheking94.passholder.core.p2p.PhoneEntry
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
+/** What the unlock screen hands on once the vault is open. */
+sealed interface UnlockedAnswer {
+    /** The suggestions, "Szukaj w PassHolder" and the save request for the system; null when none applies. */
+    class Respond(val response: FillResponse?) : UnlockedAnswer
+
+    /** Nothing matches, but the vault has entries of the fields' type: the search screen with these [rows]. */
+    class Search(val rows: List<SearchRow>) : UnlockedAnswer
+}
+
 /**
- * Suggestions, "Szukaj w PassHolder" ([search] is only called when it is offered) and the save request for the
- * unlocked vault (null when none applies); also used by the unlock screen.
+ * The unlock screen's answer for the unlocked vault: the suggestions as [respond] gives them ([search] is only called
+ * when "Szukaj w PassHolder" is offered), or the search rows when no entry matches but some are of the fields' type.
  */
-fun buildFillResponse(
+fun answerAfterUnlock(
     app: PassHolderApp,
     request: ParsedRequest,
     inline: InlineSuggestionsRequest?,
     search: () -> IntentSender,
-): FillResponse? {
+): UnlockedAnswer {
     val save = saveSpecFor(app, request)
-    val plan = planRequest(request.nodes) ?: return save?.let(::saveOnlyResponse)
-    return datasetsResponse(app, request, plan, ResponseBuilder(app, inline), save, search)
+    val plan = planRequest(request.nodes) ?: return UnlockedAnswer.Respond(save?.let(::saveOnlyResponse))
+    val matches = vaultMatches(app, request, plan)
+    if (matches.specs.isEmpty() && matches.candidates.isNotEmpty()) {
+        return UnlockedAnswer.Search(searchRows(plan, matches.verified, matches.candidates))
+    }
+    return UnlockedAnswer.Respond(datasetsResponse(plan, matches, ResponseBuilder(app, inline), save, search))
 }
 
 /**
@@ -61,37 +76,32 @@ internal fun respond(
     app.leaveLock.lockIfExpired()
     val builder = ResponseBuilder(app, inline)
     if (!store.isUnlocked) return builder.locked(plan.nodes.map { it.first.id }, auth(), save)
-    return datasetsResponse(app, request, plan, builder, save, search)
+    return datasetsResponse(plan, vaultMatches(app, request, plan), builder, save, search)
 }
 
 /** The unlocked vault's answer for [plan]: the datasets, "Szukaj w PassHolder" when the vault has entries of the plan's type, and [save]. */
 private fun datasetsResponse(
-    app: PassHolderApp,
-    request: ParsedRequest,
     plan: FillRequestPlan<AutofillId>,
+    matches: VaultMatches,
     builder: ResponseBuilder,
     save: SaveSpec?,
     search: () -> IntentSender,
 ): FillResponse? {
-    val (specs, searchable) = datasetsFor(app, request, plan)
-    val searchSpec = if (searchable) SearchSpec(plan.nodes.map { it.first.id }, search()) else null
-    return builder.datasets(specs, save, searchSpec)
+    val searchSpec = if (matches.candidates.isNotEmpty()) SearchSpec(plan.nodes.map { it.first.id }, search()) else null
+    return builder.datasets(matches.specs, save, searchSpec)
 }
 
-/**
- * The datasets of the unlocked vault for [plan], and whether the vault has any entry of the plan's type to search.
- * Entries are decrypted here, per request, and dropped with the response.
- */
-private fun datasetsFor(
-    app: PassHolderApp,
-    request: ParsedRequest,
-    plan: FillRequestPlan<AutofillId>,
-): Pair<List<DatasetSpec<AutofillId>>, Boolean> {
+/** The datasets for a plan ([specs]), the entries of its type to search ([candidates]) and the [verified] app. */
+private class VaultMatches(val specs: List<DatasetSpec<AutofillId>>, val candidates: List<PhoneEntry>, val verified: AppRequest)
+
+/** Decrypts the unlocked vault's entries for [plan]: per request, dropped with the response or the search screen. */
+private fun vaultMatches(app: PassHolderApp, request: ParsedRequest, plan: FillRequestPlan<AutofillId>): VaultMatches {
     val entries = app.phoneStore.entries()
     val pkg = request.app.packageName
     // Trust on first use (V3-S3): the first fill for an app tied to a login remembers its certificate.
     if (entries.any { (it.content.fields as? LoginFields)?.androidApps?.contains(pkg) == true }) app.appTrust.rememberIfNew(pkg)
-    return planDatasets(plan, app.appTrust.verify(request.app), entries) to searchCandidates(plan.group, entries).isNotEmpty()
+    val verified = app.appTrust.verify(request.app)
+    return VaultMatches(planDatasets(plan, verified, entries), searchCandidates(plan.group, entries), verified)
 }
 
 /**

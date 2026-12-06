@@ -62,6 +62,10 @@ class ResponseBuilder(private val context: Context, private val inline: InlineSu
         return response.withSave(save).build()
     }
 
+    /** Only [spec], picked on the search screen after "Odblokuj PassHolder", with [save]; no search suggestion. */
+    fun single(spec: DatasetSpec<AutofillId>, save: SaveSpec?): FillResponse =
+        FillResponse.Builder().addDataset(dataset(0, spec)).withSave(save).build()
+
     /** One "Odblokuj PassHolder" suggestion over [ids]; choosing it starts [auth]. */
     fun locked(ids: List<AutofillId>, auth: IntentSender, save: SaveSpec?): FillResponse {
         val presentation = presentation(UiTexts.UNLOCK_TITLE, null)
