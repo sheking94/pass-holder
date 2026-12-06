@@ -536,7 +536,8 @@ praca startuje od nowa jak wcześniej. Błąd z korutyny zamkniętego (obrócone
   drugi raz tylko w `locked` dla przeciążenia `setAuthentication` z API 30.
 - `FingerprintPrompt.authenticate(activity, title, cipher, onResult)`: wynik `FingerprintResult`
   (`Authorized`, `Failed`, `Cancelled`) zamiast `onSuccess` + `onError(String?)`.
-- `respond`/`buildFillResponse`: plan i `saveSpecFor` liczone raz, wspólne `datasetsFor(…)`.
+- `respond`/`buildFillResponse` (dziś `respond`/`answerAfterUnlock`): plan i `saveSpecFor` liczone raz, wspólne
+  `datasetsFor(…)` (dziś `vaultMatches`).
   `onSaveRequest` → `save(…)`; `AutofillSaveActivity.afterUnlock` → `readReview`, `startReview`;
   `readRequest` → `fillableNode`.
 - `LeaveLock.lockIfExpired()` zamiast 4× `if (leaveLock.expired()) store.lock()`; `showToast` (`autofill/Toasts.kt`)
@@ -677,6 +678,11 @@ sejf jest otwarty i grupa (`searchCandidates`) ma ≥ 1 wpis; w pasku klawiatury
 najwyżej `min(10, maxSuggestionCount) - 1` miejsc, więc ostatnie jest zarezerwowane. Ekran wypełnia tylko wpisy grupy;
 `datasetFor` stosuje D3 dla kart (na `http` „Wpisz” nieaktywne). `SearchModel`: `show` (ignorowane po `close`), `clear`
 (sejf zablokowany: odszyfrowane wiersze odrzucone, wczytane od nowa po odblokowaniu), `close` (anulowanie, `onCleared`).
+Blokada własna aplikacji (licznik 60 s) w trakcie ekranu: „Wpisz” i kopiowanie najpierw sprawdzają sejf
+(`AutofillAuthActivity.whileUnlocked`); zablokowany → ekran odblokowania, wiersze odrzucone, nic nie wpisane ani
+skopiowane. Anulowanie (obrót, Wstecz) w trakcie odblokowania także odrzuca wiersze (`onLockedWhileOpen`). Na API 26–30
+(bez `EPHEMERAL`) po „Wpisz” wybrany wpis zastępuje „Szukaj w PassHolder” na liście systemu, aż skończy się sesja
+autouzupełniania pola.
 
 Usługa nie trzyma wpisów ani kluczy: każde żądanie czyta sejf od nowa. Decyzje (2026-11-11):
 
