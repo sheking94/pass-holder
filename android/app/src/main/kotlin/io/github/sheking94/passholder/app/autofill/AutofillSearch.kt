@@ -1,12 +1,17 @@
 package io.github.sheking94.passholder.app.autofill
 
+import android.content.Context
 import android.view.autofill.AutofillId
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import io.github.sheking94.passholder.app.PassHolderApp
+import io.github.sheking94.passholder.app.SecureClipboard
 import io.github.sheking94.passholder.app.entries.matchesQuery
+import io.github.sheking94.passholder.app.ui.AutofillSearchScreen
 import io.github.sheking94.passholder.core.autofill.DatasetSpec
 import io.github.sheking94.passholder.core.autofill.datasetFor
 import io.github.sheking94.passholder.core.autofill.planRequest
@@ -28,14 +33,21 @@ data class SearchRow(val entry: PhoneEntry, val fill: DatasetSpec<AutofillId>?)
 data class CopyAction(val label: String, val value: String, val secret: Boolean, val clipLabel: String)
 
 /**
- * The search screen's decrypted rows: survive a rotation, never in the saved instance state or an Intent.
- * [clear] drops them (the vault locked, the screen closed).
+ * The search screen's decrypted rows and its status line (what was copied): survive a rotation, never in the saved
+ * instance state or an Intent. [clear] drops both (the vault locked, the screen closed).
  */
 class SearchModel : ViewModel() {
     var rows: List<SearchRow> by mutableStateOf(emptyList())
+    var status: String? by mutableStateOf(null)
+
+    /** Copies [action] like the app does ([copyValue]) and says so on the status line; the screen stays open. */
+    fun copy(context: Context, action: CopyAction) {
+        status = copyValue(context, action)
+    }
 
     fun clear() {
         rows = emptyList()
+        status = null
     }
 
     override fun onCleared() = clear()
@@ -62,6 +74,28 @@ fun searchMatches(content: EntryContent, query: String): Boolean {
     return urls.any { it.contains(query.trim(), ignoreCase = true) }
 }
 
+/**
+ * Puts [action]'s value on the clipboard: a secret through [SecureClipboard.copyPassword] (cleared after
+ * [SecureClipboard.CLEAR_AFTER_MINUTES]), the rest through copyText. Returns the status text, as the app's copy buttons.
+ */
+fun copyValue(context: Context, action: CopyAction): String = if (action.secret) {
+    SecureClipboard.copyPassword(context, action.clipLabel, action.value)
+    "Skopiowano ${action.clipLabel}. Schowek zostanie wyczyszczony za ${SecureClipboard.CLEAR_AFTER_MINUTES} min."
+} else {
+    SecureClipboard.copyText(context, action.clipLabel, action.value)
+    "Skopiowano ${action.clipLabel}."
+}
+
+/**
+ * The search screen of [model] for the autofill activities (the search suggestion, the unlock without matches):
+ * copying stays here, [onFill] hands the row over, [onCancel] closes.
+ */
+@Composable
+fun SearchContent(model: SearchModel, onFill: (SearchRow) -> Unit, onCancel: () -> Unit) {
+    val context = LocalContext.current
+    AutofillSearchScreen(model.rows, model.status, onFill, { model.copy(context, it) }, onCancel)
+}
+
 /** The first value that is not empty, or "" when none. */
 private fun List<LabeledValue>.firstValue(): String = firstOrNull { it.value.isNotEmpty() }?.value.orEmpty()
 
@@ -82,22 +116,8 @@ fun copyActions(entry: PhoneEntry): List<CopyAction> {
         )
 
         is ContactFields -> listOf(
-            CopyAction(
-                "Kopiuj e-mail",
-                f.emails.firstOrNull {
-                    it.value.isNotEmpty()
-                }?.value.orEmpty(),
-                secret = false,
-                clipLabel = "e-mail",
-            ),
-            CopyAction(
-                "Kopiuj telefon",
-                f.phones.firstOrNull {
-                    it.value.isNotEmpty()
-                }?.value.orEmpty(),
-                secret = false,
-                clipLabel = "telefon",
-            ),
+            CopyAction("Kopiuj e-mail", f.emails.firstValue(), secret = false, clipLabel = "e-mail"),
+            CopyAction("Kopiuj telefon", f.phones.firstValue(), secret = false, clipLabel = "telefon"),
         )
 
         else -> emptyList()
