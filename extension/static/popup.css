@@ -61,6 +61,14 @@ select {
   color: inherit;
   font: inherit;
 }
+/* Chrome draws the open list of a <select> with the select's own colours and puts a transparent background on
+   white: in the dark theme that is light text on white. Hence solid theme colours on the select and its options. */
+select,
+option,
+optgroup {
+  background-color: var(--bg);
+  color: var(--fg);
+}
 button {
   padding: 0.4em 0.7em;
   border: 1px solid var(--line);
