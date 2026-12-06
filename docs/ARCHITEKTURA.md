@@ -150,13 +150,14 @@ Dwa moduły Gradle: `core` (czysta JVM, testy bez emulatora) i `app` (Jetpack Co
 | `AttachmentFiles.kt`, `FileSize.kt` | wybrany plik (nazwa i rozmiar z `OpenableColumns`, najwyżej 10 MiB + 1 bajt, kolejność sprawdzeń jak we wtyczce), zapis przez `CreateDocumentOf` (własny kontrakt: nazwa i typ, tryb `"wt"`); `formatSize` („N KB”, „4,6 MB”) |
 | `BiometricController.kt`, `BiometricUnlock.kt`, `BiometricKeyProtector.kt`, `FingerprintPrompt.kt` | odcisk palca: zaszyfrowany klucz sejfu (`BiometricUnlock`, `exportVaultKey`/`unlockWithVaultKey`), klucz w Android Keystore (`BiometricKeyProtector`/`KeystoreKeyProtector`; StrongBox, gdy jest; tylko przy odblokowanym telefonie), systemowe okno odcisku (`FingerprintPrompt`) |
 | `InstalledApps.kt` | aplikacje z ikoną w launcherze (`PackageManager`; w manifeście `<queries>` MAIN + LAUNCHER, bez `QUERY_ALL_PACKAGES`) |
-| `AppTrust.kt` | V3-S3: `SystemAppSigners` czyta SHA-256 certyfikatów pakietu (Android 9+: historia podpisu albo wszyscy sygnatariusze, niżej `signatures`; niewidoczny pakiet → `null`); `AppTrust.verify` ustawia flagi `AppRequest` (`verifyApp` z rdzenia), `remember`/`rememberIfNew` zapamiętują certyfikat pakietu w `SharedPreferences` `app_certs`. Wołane w `buildFillResponse` (i tam zaufanie przy pierwszym użyciu dla pakietu z `androidApps`), `readSaveData`, `saveSubmitted` (nowy login aplikacji) i przy wyborze aplikacji w formularzu loginu; w manifeście `<queries>` także 13 pakietów przeglądarek |
+| `AppTrust.kt` | V3-S3: `SystemAppSigners` czyta SHA-256 certyfikatów pakietu (Android 9+: historia podpisu albo wszyscy sygnatariusze, niżej `signatures`; niewidoczny pakiet → `null`); `AppTrust.verify` ustawia flagi `AppRequest` (`verifyApp` z rdzenia), `remember`/`rememberIfNew` zapamiętują certyfikat pakietu w `SharedPreferences` `app_certs`. Wołane w `vaultMatches` (i tam zaufanie przy pierwszym użyciu dla pakietu z `androidApps`), `readSaveData`, `saveSubmitted` (nowy login aplikacji) i przy wyborze aplikacji w formularzu loginu; w manifeście `<queries>` także 13 pakietów przeglądarek |
 | `entries/EntryTypes.kt` | `EntryType`, opis wiersza, wyszukiwanie, `tidy`, walidacja (port `extension/src/entry-types.ts`) |
 | `SecureClipboard.kt` | kopiowanie i czyszczenie schowka po minucie (WorkManager; w zadaniu tylko HMAC hasła z kluczem procesu) |
 | `autofill/ViewNodeReader.kt` | `AssistStructure` → `ParsedRequest`: pakiet, `webDomain`/`webScheme`, widoczne i włączone pola tekstowe i list (`describeNode`: `htmlInfo`, `autofillHints`, `inputType`, `idEntry`, podpowiedź) |
-| `autofill/PassHolderAutofillService.kt` | usługa (`BIND_AUTOFILL_SERVICE`): `respond` (własny pakiet, brak sejfu → `null`; ekran bez pól do wypełnienia: odpowiedź tylko z `SaveInfo`, gdy ma pole hasła, inaczej `null`; zablokowany → „Odblokuj PassHolder”; inaczej `buildFillResponse`), praca w osobnym wątku; `onSaveRequest` czyta `readSaveData`: API ≥ 28 zawsze kandydat do `pendingSave` i `onSuccess(savePendingIntent)` (podgląd w `AutofillSaveActivity`); API < 28 `saveLogin` od razu, zablokowany → `onFailure`. Ekran logowania bez pasujących wpisów też dostaje `SaveInfo` |
-| `autofill/ResponseBuilder.kt` | `ResponseBuilder(context, inline)` (`datasets`, `locked`, `inlinePresentation`) i `saveOnlyResponse`; `FillResponse`: `Dataset` z wierszem `res/layout/autofill_item.xml` i, na API 30+, podpowiedzią w pasku klawiatury (`androidx.autofill` `InlineSuggestionUi`, ≤ `min(10, maxSuggestionCount)`); `SaveInfo` (hasło + login, `FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE`) dla każdego ekranu z polem hasła (także „nowe hasło”, każda grupa) przy włączonym „Pytaj o zapis haseł”, id pól i opis aplikacji w `clientState` |
-| `autofill/AutofillUnlockActivity.kt`, `ui/AutofillUnlockScreen.kt` | ekran odblokowania z podpowiedzi (podklasa `AutofillAuthActivity`): po odblokowaniu buduje odpowiedź i zwraca `EXTRA_AUTHENTICATION_RESULT` |
+| `autofill/PassHolderAutofillService.kt` | usługa (`BIND_AUTOFILL_SERVICE`): `respond` (własny pakiet, brak sejfu → `null`; ekran bez pól do wypełnienia: odpowiedź tylko z `SaveInfo`, gdy ma pole hasła, inaczej `null`; zablokowany → „Odblokuj PassHolder”; inaczej podpowiedzi z `vaultMatches`/`datasetsResponse`), praca w osobnym wątku; `onSaveRequest` czyta `readSaveData`: API ≥ 28 zawsze kandydat do `pendingSave` i `onSuccess(savePendingIntent)` (podgląd w `AutofillSaveActivity`); API < 28 `saveLogin` od razu, zablokowany → `onFailure`. Ekran logowania bez pasujących wpisów też dostaje `SaveInfo` |
+| `autofill/ResponseBuilder.kt` | `ResponseBuilder(context, inline)` (`datasets` z ostatnią podpowiedzią „Szukaj…” (`SearchSpec`, przypięta, zarezerwowane miejsce w pasku), `single` (`FillResponse` z jednym wpisem), `dataset`, `locked`, `inlinePresentation`) i `saveOnlyResponse`; `FillResponse`: `Dataset` z wierszem `res/layout/autofill_item.xml` i, na API 30+, podpowiedzią w pasku klawiatury (`androidx.autofill` `InlineSuggestionUi`, ≤ `min(10, maxSuggestionCount)`); `SaveInfo` (hasło + login, `FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE`) dla każdego ekranu z polem hasła (także „nowe hasło”, każda grupa) przy włączonym „Pytaj o zapis haseł”, id pól i opis aplikacji w `clientState` |
+| `autofill/AutofillUnlockActivity.kt`, `ui/AutofillUnlockScreen.kt` | ekran odblokowania z podpowiedzi (podklasa `AutofillAuthActivity`): po odblokowaniu `answerAfterUnlock` – odpowiedź z `EXTRA_AUTHENTICATION_RESULT` albo, gdy brak dopasowań, `Stay` i ekran wyszukiwania („Wpisz” → `ResponseBuilder.single` + `SaveInfo`) |
+| `autofill/AutofillSearchActivity.kt`, `AutofillSearch.kt`, `ui/AutofillSearchScreen.kt` | ekran „Szukaj w PassHolder” (dataset z uwierzytelnieniem; sejf otwarty → od razu lista): `SearchModel`, `loadRows`/`searchRows`, `copyActions` (kopiowanie: login, hasło, numer, CVC, e-mail, telefon), „Wpisz” zwraca `Dataset` (API 31+ `EPHEMERAL`); ekran z polem, listą i przyciskami |
 | `autofill/SaveState.kt` | `SaveSpec` (pola i aplikacja z chwili wypełniania), `saveSpecFor` (przełącznik, pole hasła; grupa bez znaczenia), `clientState` i jego odczyt (`saveSpecIds`); obejście API 33 dla `Parcelable` w `autofill/Parcelables.kt` (`Intent.parcelable`, `Bundle.parcelable`) |
 | `autofill/SaveLogin.kt` | `saveLogin` (tylko API 26–27: zapis bez podglądu, przez `saveSubmitted` z danymi jak wpisane; wynik `SAVED`/`UPDATED`/`NOTHING`/`LOCKED`), `readSaveData` (wartości po id ze wszystkich `fillContexts`, od ostatniego), komunikaty, `appLabelOf` |
 | `autofill/PendingSave.kt` | kandydat każdego zapisu (API ≥ 28) do chwili otwarcia podglądu: tylko pamięć procesu, 2 minuty (`app.clock`), jeden naraz; `take()` zabiera, `hasFresh()` tylko pyta |
@@ -535,7 +536,8 @@ praca startuje od nowa jak wcześniej. Błąd z korutyny zamkniętego (obrócone
   drugi raz tylko w `locked` dla przeciążenia `setAuthentication` z API 30.
 - `FingerprintPrompt.authenticate(activity, title, cipher, onResult)`: wynik `FingerprintResult`
   (`Authorized`, `Failed`, `Cancelled`) zamiast `onSuccess` + `onError(String?)`.
-- `respond`/`buildFillResponse`: plan i `saveSpecFor` liczone raz, wspólne `datasetsFor(…)`.
+- `respond`/`buildFillResponse` (dziś `respond`/`answerAfterUnlock`): plan i `saveSpecFor` liczone raz, wspólne
+  `datasetsFor(…)` (dziś `vaultMatches`).
   `onSaveRequest` → `save(…)`; `AutofillSaveActivity.afterUnlock` → `readReview`, `startReview`;
   `readRequest` → `fillableNode`.
 - `LeaveLock.lockIfExpired()` zamiast 4× `if (leaveLock.expired()) store.lock()`; `showToast` (`autofill/Toasts.kt`)
@@ -697,10 +699,28 @@ dostępnej tylko dla stron wtyczki); lista „Nigdy” jawna w `storage.local`.
                                                                  otwarty → entries() → planDatasets → datasets
  lista pod polem i pasek     ◄── FillResponse ◄─────────────────┘
  klawiatury (API 30+)
- „Odblokuj PassHolder” ──────► AutofillUnlockActivity: hasło / odcisk → unlock → buildFillResponse
+ „Odblokuj PassHolder” ──────► AutofillUnlockActivity: hasło / odcisk → unlock → answerAfterUnlock
                                ◄── RESULT_OK + EXTRA_AUTHENTICATION_RESULT; blokada po 60 s albo od razu
  wybór wpisu ◄──────────────── system wpisuje wartości datasetu w pola
+ „Szukaj w PassHolder” ──────► dataset z własnym uwierzytelnieniem → AutofillSearchActivity: szukaj, „Wpisz”
+   (ostatnia podpowiedź)       ◄── Dataset (EXTRA_AUTHENTICATION_RESULT; API 31+ też EPHEMERAL) → wypełnione od razu
+ „Odblokuj PassHolder”, brak dopasowań: AutofillUnlockActivity → Stay → ekran wyszukiwania → „Wpisz”
+                               ◄── FillResponse z jednym wpisem (ResponseBuilder.single) → jeszcze jedno stuknięcie
 ```
+
+**„Szukaj w PassHolder” i ograniczenie systemu.** Uwierzytelnienie odpowiedzi (`FillResponse`) musi zwrócić
+`FillResponse`, a uwierzytelnienie datasetu zwraca `Dataset`, wypełniany od razu. Dlatego „Szukaj…” to dataset z
+własnym uwierzytelnieniem (wypełnienie bez dodatkowego stuknięcia), a po odblokowaniu z „Odblokuj PassHolder” bez
+dopasowań trzeba jeszcze jednego stuknięcia w pokazaną podpowiedź. „Szukaj…” jest ostatnią podpowiedzią, tylko gdy
+sejf jest otwarty i grupa (`searchCandidates`) ma ≥ 1 wpis; w pasku klawiatury jest przypięta, a dopasowania dostają
+najwyżej `min(10, maxSuggestionCount) - 1` miejsc, więc ostatnie jest zarezerwowane. Ekran wypełnia tylko wpisy grupy;
+`datasetFor` stosuje D3 dla kart (na `http` „Wpisz” nieaktywne). `SearchModel`: `show` (ignorowane po `close`), `clear`
+(sejf zablokowany: odszyfrowane wiersze odrzucone, wczytane od nowa po odblokowaniu), `close` (anulowanie, `onCleared`).
+Blokada własna aplikacji (licznik 60 s) w trakcie ekranu: „Wpisz” i kopiowanie najpierw sprawdzają sejf
+(`AutofillAuthActivity.whileUnlocked`); zablokowany → ekran odblokowania, wiersze odrzucone, nic nie wpisane ani
+skopiowane. Anulowanie (obrót, Wstecz) w trakcie odblokowania także odrzuca wiersze (`onLockedWhileOpen`). Na API 26–30
+(bez `EPHEMERAL`) po „Wpisz” wybrany wpis zastępuje „Szukaj w PassHolder” na liście systemu, aż skończy się sesja
+autouzupełniania pola.
 
 Usługa nie trzyma wpisów ani kluczy: każde żądanie czyta sejf od nowa. Decyzje (2026-11-11):
 

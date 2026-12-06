@@ -473,6 +473,13 @@ PassHolder jest systemową usługą autouzupełniania (Android 8+). Włączenie:
   kolejności listy; kartę przeglądarka dostaje tylko na `https` (i `localhost`). Strona, której schematu
   przeglądarka nie podaje (Android 8.0–8.1 zawsze), liczy się jak `http`: bez loginów zapisanych jako `https` (także
   adresów bez schematu) i bez kart; nowy login z takiej strony dostaje adres `http://domena`.
+- **Ręczne wyszukiwanie (V3.1):** gdy lista nie ma tego, czego trzeba (np. login zapisany pod inną domeną), ostatnią
+  podpowiedzią jest **Szukaj w PassHolder** (przy otwartym sejfie i ≥ 1 wpisie tego rodzaju; na pasku klawiatury
+  przypięta). Stuknięcie otwiera ekran z polem „Szukaj…” (nazwa, login, adresy) i listą wpisów formularza. Stuknij
+  wpis: **Wpisz** wypełnia pola od razu; przyciski kopiowania: login i hasło (login), numer i CVC (karta), e-mail i
+  telefon (kontakt). Hasła, numer i CVC znikają ze schowka po minucie. **Wpisz** jest nieaktywne, gdy wpisu nie wolno
+  tu wpisać (np. karta na stronie `http`). Przy zablokowanym sejfie i braku dopasowań „Odblokuj PassHolder” po
+  odblokowaniu pokazuje ten sam ekran; po „Wpisz” trzeba jeszcze stuknąć pokazaną podpowiedź (ograniczenie systemu).
 - **Rozpoznanie po podpisie (przegląd V3-S3):** sama nazwa pakietu nie wystarcza, bo aplikacja spoza sklepu może
   zająć nazwę nieobecnej przeglądarki albo aplikacji banku.
   - Przeglądarka liczy się jako zaufana tylko z certyfikatem podpisu z listy (SHA-256, lista Google'a uprzywilejowanych

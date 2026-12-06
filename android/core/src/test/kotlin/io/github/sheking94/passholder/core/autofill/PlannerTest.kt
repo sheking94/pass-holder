@@ -164,4 +164,29 @@ class PlannerTest {
         val contact = entry("k", "Jan", ContactFields("Jan", "Kowalski", "", emptyList(), emptyList(), emptyList()))
         assertEquals("Jan Kowalski", planDatasets(kp, web, listOf(contact)).single().subtitle)
     }
+
+    @Test
+    fun `searchCandidates returns all entries of the group type without limit`() {
+        val contact = entry("k", "K", ContactFields("A", "B", "", emptyList(), emptyList(), emptyList()))
+        val entries = (1..12).map { login("l$it", "L$it", "u$it") } + card("c", "Card") + contact
+        val logins = searchCandidates(FillGroup.LOGIN, entries)
+        assertEquals((1..12).map { "l$it" }, logins.map { it.id })
+        assertEquals(listOf("c"), searchCandidates(FillGroup.CARD, entries).map { it.id })
+        assertEquals(listOf("k"), searchCandidates(FillGroup.CONTACT, entries).map { it.id })
+    }
+
+    @Test
+    fun `datasetFor ignores domain, respects card scheme and empty values`() {
+        val loginPlan = planRequest(listOf(node("u", "username"), node("p", "current-password")))!!
+        val other = login("1", "Other", "jan", "s3", listOf("https://other.org"))
+        val set = datasetFor(loginPlan, web, other)!!
+        assertEquals(listOf("u" to NodeValue.Text("jan"), "p" to NodeValue.Text("s3")), set.values)
+
+        val cardPlan = planRequest(listOf(node("n", "cc-number")))!!
+        assertNull(datasetFor(cardPlan, AppRequest(browser, "shop.pl", "http", browserVerified = true), card("c", "C")))
+        assertEquals("c", datasetFor(cardPlan, web, card("c", "C"))!!.entryId)
+
+        val passOnly = planRequest(listOf(node("p", "current-password")))!!
+        assertNull(datasetFor(passOnly, web, login("2", "Empty", "jan", "")))
+    }
 }

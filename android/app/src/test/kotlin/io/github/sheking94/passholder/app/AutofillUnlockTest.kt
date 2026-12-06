@@ -66,6 +66,8 @@ abstract class AutofillUnlockTestBase {
     @Before
     fun start() {
         app.secretWrapper = TestSecretWrapper
+        // com.example.bank is "installed": its login matches it (trust on first use), so the suggestions come back.
+        app.appSigners = TestAppSigners
         app.biometric = BiometricUnlock(app, keys)
         app.fingerprintPrompt = finger
         app.phoneStore.disconnect()
@@ -112,6 +114,9 @@ abstract class AutofillUnlockTestBase {
 
     protected fun Instrumentation.ActivityResult.response(): FillResponse? =
         resultData?.getParcelableExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, FillResponse::class.java)
+
+    /** The response's datasets (a hidden getter). */
+    protected fun FillResponse.datasets(): List<*>? = javaClass.getMethod("getDatasets").invoke(this) as List<*>?
 }
 
 class AutofillUnlockPasswordTest : AutofillUnlockTestBase() {
@@ -128,7 +133,8 @@ class AutofillUnlockPasswordTest : AutofillUnlockTestBase() {
         click("Odblokuj")
         val result = waitForResult()
         assertEquals(Activity.RESULT_OK, result.resultCode)
-        assertNotNull(result.response())
+        // The matching login, then "Szukaj w PassHolder".
+        assertEquals(2, result.response()!!.datasets()!!.size)
         // D1: with the lock delay off, the vault locks as soon as the suggestions are handed over.
         assertFalse(app.phoneStore.isUnlocked)
     }
@@ -180,7 +186,10 @@ class AutofillUnlockFingerprintTest : AutofillUnlockTestBase() {
     }
 }
 
-/** No login the vault can fill: RESULT_OK with the save request only, no suggestions, and the vault locks again. */
+/**
+ * No login the vault can fill, but one to search: after the password the search screen opens in the same window;
+ * "Wpisz" gives RESULT_OK with a response holding only that login and the save request, and the vault locks again.
+ */
 class AutofillUnlockNoMatchTest : AutofillUnlockTestBase() {
     override val request = ParsedRequest(
         AppRequest("com.example.other", null, null),
@@ -188,14 +197,38 @@ class AutofillUnlockNoMatchTest : AutofillUnlockTestBase() {
     )
 
     @Test
-    fun `no matching login returns OK with save info and no datasets`() {
+    fun `no matching login opens the search screen and Wpisz returns that one login`() {
+        waitFor("Hasło główne")
+        type("Hasło główne", masterPassword)
+        click("Odblokuj")
+        waitFor("Szukaj…")
+        assertEquals(Lifecycle.State.RESUMED, scenario.state)
+        click("Bank")
+        click("Wpisz")
+        val result = waitForResult()
+        assertEquals(Activity.RESULT_OK, result.resultCode)
+        val response = result.response()!!
+        val datasets = response.datasets()!!
+        assertEquals(1, datasets.size)
+        assertNull("the entry itself, not a search suggestion", datasets[0]!!.javaClass.getMethod("getAuthentication").invoke(datasets[0]))
+        assertNotNull(response.javaClass.getMethod("getSaveInfo").invoke(response))
+        assertFalse(app.phoneStore.isUnlocked)
+    }
+}
+
+/** No login in the vault at all: no search screen, RESULT_OK with only the save request, as before. */
+class AutofillUnlockNoEntriesTest : AutofillUnlockTestBase() {
+    override fun beforeLaunch() = app.phoneStore.delete("1")
+
+    @Test
+    fun `an empty vault returns OK with the save request and no suggestions`() {
         waitFor("Hasło główne")
         type("Hasło główne", masterPassword)
         click("Odblokuj")
         val result = waitForResult()
         assertEquals(Activity.RESULT_OK, result.resultCode)
         val response = result.response()!!
-        assertNull(response.javaClass.getMethod("getDatasets").invoke(response))
+        assertTrue(response.datasets().isNullOrEmpty())
         assertNotNull(response.javaClass.getMethod("getSaveInfo").invoke(response))
         assertFalse(app.phoneStore.isUnlocked)
     }
