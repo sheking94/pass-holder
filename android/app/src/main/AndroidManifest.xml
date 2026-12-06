@@ -55,6 +55,12 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@style/Theme.PassHolder" />
+        <!-- Search screen of the "Szukaj w PassHolder" suggestion; started only by the system via a PendingIntent. -->
+        <activity
+            android:name=".autofill.AutofillSearchActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.PassHolder" />
         <!-- Review screen for every save (Android 9+), unlocking first when locked; started only by the system. -->
         <activity
             android:name=".autofill.AutofillSaveActivity"

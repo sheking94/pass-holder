@@ -31,7 +31,7 @@ class AutofillUnlockActivity : AutofillAuthActivity() {
 
     override fun afterUnlock(): AfterUnlock {
         val response = try {
-            buildFillResponse(app, request, inline)
+            buildFillResponse(app, request, inline) { searchPendingIntent(this).intentSender }
         } catch (e: Exception) {
             // The vault is open; without suggestions the system just shows none.
             Log.w(PassHolderApp.TAG, "Autofill unlock: building the response failed", e)

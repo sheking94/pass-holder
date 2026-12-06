@@ -180,7 +180,10 @@ class AutofillUnlockFingerprintTest : AutofillUnlockTestBase() {
     }
 }
 
-/** No login the vault can fill: RESULT_OK with the save request only, no suggestions, and the vault locks again. */
+/**
+ * No login the vault can fill: RESULT_OK with the save request and only "Szukaj w PassHolder" (the vault has a
+ * login to search), and the vault locks again.
+ */
 class AutofillUnlockNoMatchTest : AutofillUnlockTestBase() {
     override val request = ParsedRequest(
         AppRequest("com.example.other", null, null),
@@ -188,14 +191,16 @@ class AutofillUnlockNoMatchTest : AutofillUnlockTestBase() {
     )
 
     @Test
-    fun `no matching login returns OK with save info and no datasets`() {
+    fun `no matching login returns OK with save info and only the search suggestion`() {
         waitFor("Hasło główne")
         type("Hasło główne", masterPassword)
         click("Odblokuj")
         val result = waitForResult()
         assertEquals(Activity.RESULT_OK, result.resultCode)
         val response = result.response()!!
-        assertNull(response.javaClass.getMethod("getDatasets").invoke(response))
+        val datasets = response.javaClass.getMethod("getDatasets").invoke(response) as List<*>
+        assertEquals(1, datasets.size)
+        assertNotNull(datasets[0]!!.javaClass.getMethod("getAuthentication").invoke(datasets[0]))
         assertNotNull(response.javaClass.getMethod("getSaveInfo").invoke(response))
         assertFalse(app.phoneStore.isUnlocked)
     }

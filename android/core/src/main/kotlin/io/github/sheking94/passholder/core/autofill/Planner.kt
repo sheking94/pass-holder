@@ -114,7 +114,7 @@ fun <Id> planDatasets(plan: FillRequestPlan<Id>, request: AppRequest, entries: L
             AppCandidate(it.content.name, f.urls, f.androidApps)
         }
 
-        else -> searchCandidates(plan.group, entries)
+        FillGroup.CARD, FillGroup.CONTACT -> searchCandidates(plan.group, entries)
     }
     return candidates.asSequence()
         .mapNotNull { datasetFor(plan, request, it) }

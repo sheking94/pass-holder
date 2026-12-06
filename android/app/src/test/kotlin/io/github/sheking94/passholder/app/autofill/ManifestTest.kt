@@ -39,5 +39,10 @@ class ManifestTest {
             0,
         )
         assertFalse(save.exported)
+        val search = app.packageManager.getActivityInfo(
+            android.content.ComponentName(app, AutofillSearchActivity::class.java),
+            0,
+        )
+        assertFalse(search.exported)
     }
 }

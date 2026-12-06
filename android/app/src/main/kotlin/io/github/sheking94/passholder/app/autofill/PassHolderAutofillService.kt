@@ -20,26 +20,37 @@ import io.github.sheking94.passholder.core.autofill.DatasetSpec
 import io.github.sheking94.passholder.core.autofill.FillRequestPlan
 import io.github.sheking94.passholder.core.autofill.planDatasets
 import io.github.sheking94.passholder.core.autofill.planRequest
+import io.github.sheking94.passholder.core.autofill.searchCandidates
 import io.github.sheking94.passholder.core.p2p.LoginFields
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
-/** Suggestions and the save request for the unlocked vault (null when neither applies); also used by the unlock screen. */
-fun buildFillResponse(app: PassHolderApp, request: ParsedRequest, inline: InlineSuggestionsRequest?): FillResponse? {
+/**
+ * Suggestions, "Szukaj w PassHolder" ([search] is only called when it is offered) and the save request for the
+ * unlocked vault (null when none applies); also used by the unlock screen.
+ */
+fun buildFillResponse(
+    app: PassHolderApp,
+    request: ParsedRequest,
+    inline: InlineSuggestionsRequest?,
+    search: () -> IntentSender,
+): FillResponse? {
     val save = saveSpecFor(app, request)
     val plan = planRequest(request.nodes) ?: return save?.let(::saveOnlyResponse)
-    return ResponseBuilder(app, inline).datasets(datasetsFor(app, request, plan), save)
+    return datasetsResponse(app, request, plan, ResponseBuilder(app, inline), save, search)
 }
 
 /**
  * The answer to one fill request: nothing for PassHolder itself, a phone without a vault or a screen with neither fillable
- * nor password fields (a password-only screen gets just the save request); the unlock prompt for a locked vault ([auth] is only called then); otherwise the suggestions.
+ * nor password fields (a password-only screen gets just the save request); the unlock prompt for a locked vault ([auth] is only called then); otherwise the suggestions
+ * and "Szukaj w PassHolder" ([search] is only called when it is offered).
  */
 internal fun respond(
     app: PassHolderApp,
     request: ParsedRequest,
     inline: InlineSuggestionsRequest?,
     auth: () -> IntentSender,
+    search: () -> IntentSender,
 ): FillResponse? {
     if (request.app.packageName == app.packageName) return null
     val store = app.phoneStore
@@ -50,16 +61,37 @@ internal fun respond(
     app.leaveLock.lockIfExpired()
     val builder = ResponseBuilder(app, inline)
     if (!store.isUnlocked) return builder.locked(plan.nodes.map { it.first.id }, auth(), save)
-    return builder.datasets(datasetsFor(app, request, plan), save)
+    return datasetsResponse(app, request, plan, builder, save, search)
 }
 
-/** The datasets of the unlocked vault for [plan]. Entries are decrypted here, per request, and dropped with the response. */
-private fun datasetsFor(app: PassHolderApp, request: ParsedRequest, plan: FillRequestPlan<AutofillId>): List<DatasetSpec<AutofillId>> {
+/** The unlocked vault's answer for [plan]: the datasets, "Szukaj w PassHolder" when the vault has entries of the plan's type, and [save]. */
+private fun datasetsResponse(
+    app: PassHolderApp,
+    request: ParsedRequest,
+    plan: FillRequestPlan<AutofillId>,
+    builder: ResponseBuilder,
+    save: SaveSpec?,
+    search: () -> IntentSender,
+): FillResponse? {
+    val (specs, searchable) = datasetsFor(app, request, plan)
+    val searchSpec = if (searchable) SearchSpec(plan.nodes.map { it.first.id }, search()) else null
+    return builder.datasets(specs, save, searchSpec)
+}
+
+/**
+ * The datasets of the unlocked vault for [plan], and whether the vault has any entry of the plan's type to search.
+ * Entries are decrypted here, per request, and dropped with the response.
+ */
+private fun datasetsFor(
+    app: PassHolderApp,
+    request: ParsedRequest,
+    plan: FillRequestPlan<AutofillId>,
+): Pair<List<DatasetSpec<AutofillId>>, Boolean> {
     val entries = app.phoneStore.entries()
     val pkg = request.app.packageName
     // Trust on first use (V3-S3): the first fill for an app tied to a login remembers its certificate.
     if (entries.any { (it.content.fields as? LoginFields)?.androidApps?.contains(pkg) == true }) app.appTrust.rememberIfNew(pkg)
-    return planDatasets(plan, app.appTrust.verify(request.app), entries)
+    return planDatasets(plan, app.appTrust.verify(request.app), entries) to searchCandidates(plan.group, entries).isNotEmpty()
 }
 
 /**
@@ -71,6 +103,17 @@ internal fun unlockPendingIntent(context: Context): PendingIntent = PendingInten
     context,
     0,
     Intent(context, AutofillUnlockActivity::class.java),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+)
+
+/**
+ * The intent behind "Szukaj w PassHolder". MUTABLE: the system adds EXTRA_ASSIST_STRUCTURE (and the inline
+ * request) to it; UPDATE_CURRENT as in [unlockPendingIntent]. requestCode 2 keeps it apart from the unlock and save intents.
+ */
+internal fun searchPendingIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+    context,
+    2,
+    Intent(context, AutofillSearchActivity::class.java),
     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
 )
 
@@ -95,7 +138,7 @@ class PassHolderAutofillService : AutofillService() {
         val inline = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) request.inlineSuggestionsRequest else null
         thread(name = "PassHolder-autofill") {
             val response = try {
-                structure?.let { respond(app, readRequest(it), inline, ::unlockSender) }
+                structure?.let { respond(app, readRequest(it), inline, ::unlockSender, ::searchSender) }
             } catch (e: Exception) {
                 Log.w(PassHolderApp.TAG, "Autofill request failed", e)
                 null
@@ -110,6 +153,8 @@ class PassHolderAutofillService : AutofillService() {
     }
 
     private fun unlockSender(): IntentSender = unlockPendingIntent(this).intentSender
+
+    private fun searchSender(): IntentSender = searchPendingIntent(this).intentSender
 
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
         val app = application as PassHolderApp
