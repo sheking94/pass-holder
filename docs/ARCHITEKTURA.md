@@ -632,6 +632,12 @@ zmiana szerokości okna nie przerysowuje widoków:
   po prawej.
 - Okienko wtyczki nie ma kolumn: jak dotąd jeden widok naraz (`show`).
 
+**Ciemny motyw i listy rozwijane.** `:root` ma `color-scheme: light dark`, a kolory biorą się ze zmiennych
+(`--bg`, `--fg` …) przełączanych przez `@media (prefers-color-scheme: dark)`. Pola mają przezroczyste tło, ale
+`select`, `option` i `optgroup` dostają pełne `background-color: var(--bg)` i `color: var(--fg)`: Chrome rysuje
+otwartą listę `<select>` kolorami samego pola, a przezroczyste tło kładzie na białym, więc w ciemnym motywie lista
+miała jasny tekst na białym tle. Pilnuje tego `extension/test/ui/theme-css.test.ts`.
+
 ## Przepływ autouzupełniania (Chrome)
 
 ```

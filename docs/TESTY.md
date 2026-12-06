@@ -51,12 +51,12 @@ Testy ekranów (`:app:testDebugUnitTest`, Robolectric + Roborazzi, w chmurze 15�
 Pokrycie TypeScript (opcjonalnie): `npm i --no-save @vitest/coverage-v8 && npx vitest run --coverage` w
 katalogu pakietu.
 
-## Liczby (TypeScript 2026-11-19, Android 2026-11-15)
+## Liczby (core 2026-11-19, wtyczka 2026-12-06, Android 2026-11-15)
 
 | Pakiet | Pliki | Testy | Uwagi |
 |---|---|---|---|
 | `core` | 40 | 690 | w tym `core/test/p2p/`, `core/test/files/`, `core/test/autofill/` i `core/test/save/` |
-| `extension` | 37 | 425 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
+| `extension` | 38 | 426 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
 | `android/core` | 50 | 818 | 5 pomijane bez `PASSHOLDER_INTEROP_TEST=1`; w tym `autofill/` (wektory `core/test-vectors/autofill/`) i `save/` (wektory `core/test-vectors/save/`) |
 | `android/app` | 39 | 222 | Robolectric, zrzuty ekranów; w tym `autofill/`, ekrany autouzupełniania, zapis po odblokowaniu i załączniki (16 klas, po jednym teście), eksport i import ZIP (`TransferZip*`) |
 
@@ -148,6 +148,7 @@ nie parametry funkcji produkcyjnych.
 | `autofill/fill-tab.test.ts` | `fillTab` i `onFillCommand` z atrapą `TabApi`: zablokowany sejf, strona niepasująca, karta na http, brak pól, błąd wstrzyknięcia; skrót przy jednym, kilku i zerze loginów |
 | `ui/autofill-view.test.ts` | sekcja „Pasujące do tej strony”, „Wypełnij” przy karcie i kontakcie (nie w karcie PassHolder), komunikaty błędów, zamknięcie okienka po powodzeniu |
 | `save/*.test.ts`, `ui/save-*.test.ts` | pytanie o zapis: odczyt formularza (hasło, login, podpis; formularz kontaktowy z hasłem, samo „nowe hasło”), `startSaveWatch` (submit, Enter, klik, bez `<form>`, obcy origin, zdarzenia nie od użytkownika pomijane, nic nie trafia do DOM strony), `SaveCandidates` (`save-preview`, `draft`, adres z `sender.url`, „Nigdy”, 2 min, zamknięcie karty, zły formularz zamyka okno, okno zamknięte przez użytkownika zostawia odznakę, `save-unlock` tylko ze stron wtyczki, ten sam login zgłoszony kilka razy, `save-hide` po wygaśnięciu, „Poprzednie hasło” po aktualizacji), `PromptWindows` (`prompt-window.test.ts`: jedno okno na kartę, przełączenie na nowszego kandydata, odznaka, zamknięcie przez użytkownika), logowanie SPA od skryptu do tła (`flow.test.ts`), `syncSaveWatch` (też wywołania naraz), `promptView` (edycja, podgląd decyzji, Zapisz nieaktywny, uwaga o „Poprzednie hasło”), strona okna (`startPromptPage`: brak kandydata zamyka okno, blokada po załadowaniu, `save-unlock`), `save-watch.ts` po przeładowaniu wtyczki, widoki „Zapis haseł” i pytanie w okienku |
+| `ui/theme-css.test.ts` | `popup.css`: `select`, `option` i `optgroup` mają tło i tekst motywu (`var(--bg)`, `var(--fg)`), więc otwarta lista w ciemnym motywie nie jest biała |
 | `ui/widgets.test.ts` | `secretField` (zakrycie, „Pokaż”, kopia czyści schowek, puste pole się nie kopiuje), `listEditor`, przyciski kopiowania w wierszu |
 
 Testy wtyczki używają `extension/test/fake-phone.ts`: parowanie z prawdziwym CPace przed referencyjnym
@@ -522,6 +523,12 @@ ekran wyszukiwania → „Wpisz” → stuknij pokazaną podpowiedź: pola wype�
 Gboard):** na końcu przypięte „Szukaj…”, także gdy dopasowań jest wiele. (5) **Karta na stronie `http`:** pole karty →
 „Szukaj w PassHolder” → karta → „Wpisz” nieaktywne, kopiowanie działa. Anuluj/Wstecz zamykają bez wypełnienia, sejf
 zablokowany. Zapisz wynik i wersję Androida.
+
+**T36. Listy rozwijane w ciemnym motywie (V3.1, wtyczka).** Windows w trybie ciemnym (albo Chrome z ciemnym
+motywem), wtyczka z nowego `extension\dist` przeładowana. (1) **Okienko:** zakładka Dokumenty → „+ Dodaj” → otwórz
+listę rodzaju dokumentu: ciemne tło, jasny, czytelny tekst, wybrana pozycja wyróżniona. (2) **Karta:** to samo w
+„Otwórz w karcie”. (3) **Jasny
+motyw:** przełącz Windows na jasny, przeładuj okienko: listy białe z ciemnym tekstem. Zapisz wynik.
 
 ## Formatowanie i lint (przegląd czystości V3, CN1)
 
