@@ -110,6 +110,20 @@ class ResponseBuilderInlineTest {
     }
 
     @Test
+    fun `search keeps the last slot of a full strip`() {
+        val auth = PendingIntent.getActivity(app, 2, Intent(app, AutofillSearchActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val search = SearchSpec(listOf(autofillId(1), autofillId(2)), auth.intentSender)
+        val response = ResponseBuilder(app, request(styled = true, max = 2)).datasets((0 until 3).map(::spec), null, search)!!
+        val datasets = response.javaClass.getMethod("getDatasets").invoke(response) as List<*>
+        fun inline(d: Any?) = ReflectionHelpers.getField<InlinePresentation?>(d, "mInlinePresentation")
+        assertEquals(4, datasets.size)
+        assertNotNull(inline(datasets[0]))
+        assertNull(inline(datasets[1]))
+        assertNull(inline(datasets[2]))
+        assertTrue(inline(datasets[3])!!.isPinned)
+    }
+
+    @Test
     fun `never more than ten in the strip`() {
         val inline = request(styled = true, max = 50)
         assertNotNull(ResponseBuilder(app, inline).inlinePresentation(9, "Wpis", null))

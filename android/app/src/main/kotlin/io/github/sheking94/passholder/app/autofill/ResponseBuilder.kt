@@ -54,8 +54,11 @@ class ResponseBuilder(private val context: Context, private val inline: InlineSu
     fun datasets(specs: List<DatasetSpec<AutofillId>>, save: SaveSpec?, search: SearchSpec?): FillResponse? {
         if (specs.isEmpty() && search == null && save == null) return null
         val response = FillResponse.Builder()
-        specs.forEachIndexed { index, spec -> response.addDataset(dataset(index, spec)) }
-        search?.let { response.addDataset(searchDataset(specs.size, it)) }
+        // The search suggestion keeps the last slot of the keyboard strip; the matches get the ones before it.
+        val slots = inlineSlots()
+        val matchSlots = if (search == null) slots else slots - 1
+        specs.forEachIndexed { index, spec -> response.addDataset(dataset(index, spec, matchSlots)) }
+        search?.let { response.addDataset(searchDataset(minOf(specs.size, matchSlots), it)) }
         return response.withSave(save).build()
     }
 
@@ -83,7 +86,7 @@ class ResponseBuilder(private val context: Context, private val inline: InlineSu
     fun inlinePresentation(index: Int, title: String, subtitle: String?, pinned: Boolean = false): InlinePresentation? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         val request = inline ?: return null
-        if (index >= minOf(MAX_INLINE, request.maxSuggestionCount)) return null
+        if (index >= inlineSlots()) return null
         val specs = request.inlinePresentationSpecs
         if (specs.isEmpty()) return null
         val spec = specs[minOf(index, specs.size - 1)]
@@ -102,8 +105,17 @@ class ResponseBuilder(private val context: Context, private val inline: InlineSu
         return InlinePresentation(content.build().slice, spec, pinned)
     }
 
-    /** One suggestion that fills [spec]; [index] is its place in the keyboard strip. */
-    fun dataset(index: Int, spec: DatasetSpec<AutofillId>): Dataset {
+    /** How many suggestions the keyboard strip takes: 0 below API 30 or without [inline]. */
+    private fun inlineSlots(): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return 0
+        return minOf(MAX_INLINE, inline?.maxSuggestionCount ?: 0)
+    }
+
+    /**
+     * One suggestion that fills [spec]; [index] is its place in the keyboard strip, where it shows only below
+     * [inlineSlots] (fewer than the strip takes when a slot is kept for another suggestion).
+     */
+    fun dataset(index: Int, spec: DatasetSpec<AutofillId>, inlineSlots: Int = inlineSlots()): Dataset {
         // Deprecated in API 33 (Presentations), but the only form that works from API 26.
         @Suppress("DEPRECATION")
         val dataset = Dataset.Builder(presentation(spec.title, spec.subtitle))
@@ -111,11 +123,7 @@ class ResponseBuilder(private val context: Context, private val inline: InlineSu
             @Suppress("DEPRECATION")
             dataset.setValue(id, autofillValue(value))
         }
-        // Non-null only on API 30+, where setInlinePresentation exists.
-        inlinePresentation(index, spec.title, spec.subtitle)?.let {
-            @Suppress("DEPRECATION", "NewApi")
-            dataset.setInlinePresentation(it)
-        }
+        if (index < inlineSlots) dataset.setInline(inlinePresentation(index, spec.title, spec.subtitle))
         return dataset.build()
     }
 
@@ -128,11 +136,15 @@ class ResponseBuilder(private val context: Context, private val inline: InlineSu
             dataset.setValue(id, null)
         }
         dataset.setAuthentication(search.auth)
-        inlinePresentation(index, UiTexts.SEARCH_TITLE, null, pinned = true)?.let {
-            @Suppress("DEPRECATION", "NewApi")
-            dataset.setInlinePresentation(it)
-        }
+        dataset.setInline(inlinePresentation(index, UiTexts.SEARCH_TITLE, null, pinned = true))
         return dataset.build()
+    }
+
+    /** Non-null only on API 30+, where setInlinePresentation exists. */
+    private fun Dataset.Builder.setInline(presentation: InlinePresentation?) {
+        if (presentation == null) return
+        @Suppress("DEPRECATION", "NewApi")
+        setInlinePresentation(presentation)
     }
 
     private fun autofillValue(value: NodeValue): AutofillValue = when (value) {
