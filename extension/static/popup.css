@@ -10,9 +10,9 @@
     15px/1.4 system-ui,
     sans-serif;
 }
-/* In a tab the text grows with the window: 14 px up to 18 px (from about 2500 px wide). */
+/* In a tab the text grows with the window: 14 px (up to 1500 px wide), 18 px at 2560 px, 22 px at 3500 px and wider. */
 html.tab {
-  font-size: clamp(14px, 0.4vw + 8px, 18px);
+  font-size: clamp(14px, 0.4vw + 8px, 22px);
 }
 @media (prefers-color-scheme: dark) {
   :root {

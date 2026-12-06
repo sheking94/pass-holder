@@ -198,6 +198,11 @@ const SAMPLES: { id: string; content: p2p.EntryContent }[] = [
 ];
 
 async function setup() {
+  // index.html?tab: the extension in a tab, as popup.ts marks it (text size from the window, the workspace).
+  if (location.search === "?tab") {
+    document.documentElement.classList.add("tab");
+    document.body.classList.add("tab");
+  }
   const local = fakeArea();
   const session = fakeArea();
   (globalThis as unknown as { chrome: unknown }).chrome = {
@@ -345,7 +350,12 @@ async function setup() {
     show: (type: p2p.EntryType) => listView({ type }),
     /** The form of the first sample entry of this type. */
     openForm: (type: p2p.EntryType) => editView(type, firstOf(type)),
-    /** The save panel of save-prompt.html (360 × 340 on a page) for a made-up candidate. */
+    /** In a tab (index.html?tab): the list of this type with its first sample entry open on the right. */
+    openWorkspace: async (type: p2p.EntryType) => {
+      listView({ type });
+      await editView(type, firstOf(type));
+    },
+    /** The save question window (save-prompt.html) for a made-up candidate. */
     openPrompt: (decision: "create" | "update" | null, locked = false) => {
       document.body.classList.add("panel");
       const info = {

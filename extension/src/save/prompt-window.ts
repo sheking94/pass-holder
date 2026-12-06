@@ -5,7 +5,7 @@
 import { setOrRemove, STORAGE_KEYS, type KeyValueStore } from "../storage.ts";
 
 export const PROMPT_WIDTH = 460;
-export const PROMPT_HEIGHT = 560;
+export const PROMPT_HEIGHT = 440;
 /** Gap between the prompt and the right edge of the tab's window. */
 const PROMPT_RIGHT_MARGIN = 16;
 /** Distance from the top of the window, below the tab strip and the address bar. */
