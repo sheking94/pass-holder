@@ -523,7 +523,7 @@ Gboard):** na końcu przypięte „Szukaj…”, także gdy dopasowań jest wiel
 „Szukaj w PassHolder” → karta → „Wpisz” nieaktywne, kopiowanie działa. Anuluj/Wstecz zamykają bez wypełnienia, sejf
 zablokowany. Zapisz wynik i wersję Androida.
 
-**T36. Skrót wypełniania Alt+Shift+L (V3.1, wtyczka).** (1) **Nowa instalacja:** usuń wtyczkę, dodaj ponownie
+**T37. Skrót wypełniania Alt+Shift+L (V3.1, wtyczka).** (1) **Nowa instalacja:** usuń wtyczkę, dodaj ponownie
 (Load unpacked) → `chrome://extensions/shortcuts`: przy PassHolder „Alt+Shift+L”. (2) **Okienko:** na stronie z
 jednym pasującym loginem otwórz okienko → pod „Pasujące do tej strony” napis „Skrót wypełniania: Alt+Shift+L”.
 (3) **Skrót:** zamknij okienko, `Alt+Shift+L` → login wypełniony bez okienka. (4) **Brak skrótu:** w
