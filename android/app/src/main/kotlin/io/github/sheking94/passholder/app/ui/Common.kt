@@ -1,5 +1,6 @@
 package io.github.sheking94.passholder.app.ui
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -21,6 +24,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -39,17 +46,32 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.sheking94.passholder.app.Status
 import io.github.sheking94.passholder.app.UiTexts
+import io.github.sheking94.passholder.app.entries.EntryType
 
 private val Navy = Color(0xFF1E3A5F)
 
+/**
+ * Material 3 with the system's dynamic colours (Material You, from the wallpaper) on Android 12+; older
+ * Androids keep PassHolder's own navy scheme. Light or dark follows the system either way.
+ */
 @Composable
 fun PassHolderTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) {
-        darkColorScheme(primary = Color(0xFF9CC3F0))
-    } else {
-        lightColorScheme(primary = Navy)
+    MaterialTheme(colorScheme = passHolderColors(isSystemInDarkTheme()), content = content)
+}
+
+@Composable
+private fun passHolderColors(dark: Boolean): ColorScheme {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val context = LocalContext.current
+        return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    return if (dark) darkColorScheme(primary = Color(0xFF9CC3F0)) else lightColorScheme(primary = Navy)
+}
+
+/** An entry type's Material Symbol, in the theme's primary colour. */
+@Composable
+fun EntryTypeIcon(type: EntryType) {
+    Icon(painterResource(type.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
 }
 
 /** A scrollable form column that moves up with the keyboard. */

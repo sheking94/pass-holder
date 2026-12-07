@@ -101,10 +101,10 @@ abstract class AttachmentsScreenBase : ScreenTestBase() {
         type("Nazwa", name)
     }
 
-    /** Opens the saved note [name] from the list (its row may carry the " 📎 N" clip). */
+    /** Opens the saved note [name] from the list. */
     protected fun openNote(name: String) {
         click("Notatki")
-        compose.onNode(hasText(name).or(hasText("$name 📎", substring = true))).performClick()
+        compose.onNode(hasText(name)).performClick()
         waitFor("Edytuj notatkę")
     }
 

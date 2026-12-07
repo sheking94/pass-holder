@@ -50,7 +50,8 @@ typów; reguły (opis wiersza, pola wrażliwe, formaty, zapis) są wspólne, ró
     trakcie wyboru → plik nie jest czytany. Telefon niczego nie pobiera, więc stany są trzy: gotowy, „czeka na
     synchronizację” (wtyczka jeszcze nie wysłała, „Pobierz” nieaktywne) i „nowy – zapisz wpis”. „Pobierz”: ostrzeżenie,
     systemowe okno zapisu, komunikat „Zapisano plik <nazwa>.”; błędy „Plik jest uszkodzony”, „Nie udało się odczytać
-    pliku z sejfu.”, „Nie udało się zapisać pliku. Jeśli plik powstał, usuń go.”. Lista pokazuje przy nazwie „📎 N”.
+    pliku z sejfu.”, „Nie udało się zapisać pliku. Jeśli plik powstał, usuń go.”. Lista pokazuje przy nazwie spinacz
+    Material (attach_file) i liczbę plików.
     Ekran eksportu mówi, ile plików pominie (jak we wtyczce).
   - **Okienko i karta:** okienko zamyka się przy wyborze pliku, więc „+ Dodaj plik” w okienku najpierw pyta: „Formularz
     otworzy się w karcie. Niezapisane zmiany z tego okna przepadną – najpierw zapisz wpis, jeśli coś zmieniłeś.”
@@ -75,11 +76,14 @@ Kod: `extension/src/entry-types.ts` (zakładki, opis wiersza, `tidyContent`, `va
 
 ### Telefon (Android)
 
-- **Górny pasek:** „Synchronizacja” i menu ⋮ „Więcej” (Urządzenia, Ustawienia, Zablokuj). **Ustawienia**: przełączniki
+- **Wygląd:** Material 3. Na Androidzie 12+ kolory biorą się z systemu (Material You, z tapety; jasny/ciemny jak
+  system), na starszych zostaje własna granatowa paleta. Ikony to Material Symbols (ikona aplikacji: kłódka „lock”).
+- **Górny pasek:** „Synchronizacja” i menu „Więcej” (ikona ⋮ more_vert: Urządzenia, Ustawienia, Zablokuj). **Ustawienia**: przełączniki
   odcisku palca i opóźnienia blokady po wyjściu z aplikacji ([opis](#odcisk-palca-i-blokada-po-wyjściu-android)).
-- **Dolny pasek** z pięcioma zakładkami jak we wtyczce (🔑 Loginy startowa, 👤 Kontakty, 💳 Karty, 📝 Notatki,
-  🪪 Dokumenty). Każda zakładka ma własne wyszukiwanie, czyszczone przy zmianie zakładki; „+ Dodaj” dodaje wpis
-  typu otwartej zakładki. Wiersz: ikona, nazwa, opis; login zachowuje „Login” i „Hasło”.
+- **Dolny pasek** z pięcioma zakładkami jak we wtyczce, z ikonami Material Symbols (key Loginy startowa, person
+  Kontakty, credit_card Karty, sticky_note_2 Notatki, id_card Dokumenty; wybrana zakładka ma ikonę wypełnioną). Każda zakładka ma własne wyszukiwanie, czyszczone przy zmianie zakładki; „+ Dodaj” dodaje wpis
+  typu otwartej zakładki. Wiersz: ikona typu, nazwa, opis; login zachowuje „Login” i „Hasło”. Wpis z plikami ma przy nazwie spinacz
+  (attach_file) i liczbę plików, czytnik ekranu mówi „Pliki: N”.
 - **Formularz** jak we wtyczce (Nazwa, pola typu, Notatka/Treść, Własne pola z „ukryte”). Pola wrażliwe: zakryte,
   „Pokaż/Ukryj” i „Kopiuj”; kopia czyści schowek po minucie, status „Skopiowano PIN. Schowek zostanie wyczyszczony
   za 1 min.”. Błędy i formaty jak we wtyczce; „Ten wpis ma inny typ” gdy `id` należy do żywego wpisu innego typu.

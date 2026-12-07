@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -24,8 +26,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.sheking94.passholder.app.R
 import io.github.sheking94.passholder.app.UiState
 import io.github.sheking94.passholder.app.entries.EntryType
 import io.github.sheking94.passholder.app.entries.entrySummary
@@ -84,10 +90,28 @@ private fun TypeTabs(selected: EntryType, onSelect: (EntryType) -> Unit) {
             NavigationBarItem(
                 selected = type == selected,
                 onClick = { onSelect(type) },
-                icon = { Text(type.icon) },
+                icon = { Icon(painterResource(if (type == selected) type.selectedIcon else type.icon), contentDescription = null) },
                 label = { Text(type.tab, maxLines = 1) },
             )
         }
+    }
+}
+
+/** The paperclip and the number of an entry's files, read out as "Pliki: N"; nothing when it has none. */
+@Composable
+private fun AttachmentCount(files: Int) {
+    if (files == 0) return
+    Row(
+        Modifier.padding(start = 6.dp).clearAndSetSemantics { contentDescription = "Pliki: $files" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_attach_file),
+            contentDescription = null,
+            Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text("$files", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -100,15 +124,18 @@ private fun EntryRow(entry: PhoneEntry, type: EntryType, busy: Boolean, onOpen: 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(type.icon, style = MaterialTheme.typography.titleLarge)
+        EntryTypeIcon(type)
         Column(Modifier.weight(1f)) {
-            val files = entry.content.attachments.size
-            Text(
-                if (files > 0) "${entry.content.name} 📎 $files" else entry.content.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    entry.content.name,
+                    Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                AttachmentCount(entry.content.attachments.size)
+            }
             Text(entrySummary(entry.content), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (login != null) {
