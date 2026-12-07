@@ -56,7 +56,7 @@ katalogu pakietu.
 | Pakiet | Pliki | Testy | Uwagi |
 |---|---|---|---|
 | `core` | 40 | 690 | w tym `core/test/p2p/`, `core/test/files/`, `core/test/autofill/` i `core/test/save/` |
-| `extension` | 38 | 428 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
+| `extension` | 38 | 432 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
 | `android/core` | 50 | 818 | 5 pomijane bez `PASSHOLDER_INTEROP_TEST=1`; w tym `autofill/` (wektory `core/test-vectors/autofill/`) i `save/` (wektory `core/test-vectors/save/`) |
 | `android/app` | 39 | 222 | Robolectric, zrzuty ekranów; w tym `autofill/`, ekrany autouzupełniania, zapis po odblokowaniu i załączniki (16 klas, po jednym teście), eksport i import ZIP (`TransferZip*`) |
 
@@ -536,6 +536,14 @@ jednym pasującym loginem otwórz okienko → pod „Pasujące do tej strony” 
 (3) **Skrót:** zamknij okienko, `Alt+Shift+L` → login wypełniony bez okienka. (4) **Brak skrótu:** w
 `chrome://extensions/shortcuts` usuń skrót PassHolder → okienko pokazuje „Skrót wypełniania nie jest ustawiony” →
 **Ustaw skrót** otwiera `chrome://extensions/shortcuts`. Zapisz wynik i wersję Chrome.
+
+**T38. Okienko bez przewijania, przyciski-ikony (V3.1, wtyczka).** Wtyczka z nowego `extension\dist`
+(`chrome://extensions` → odśwież), sejf z ponad 10 loginami. (1) **Pasujące:** otwórz stronę, do której pasuje
+login, i okienko → widać „Pasujące do tej strony”, listę i pod nią jeden rząd ikon 🔄 🔢 💾 📱 📁 … 🔒. Okienko nie
+ma własnego paska przewijania, przewija się tylko lista. (2) **Bez pasujących:** na innej stronie to samo, ikony w
+jednym rzędzie. (3) **Podpowiedzi:** najechanie na każdą ikonę pokazuje nazwę (Synchronizuj, PIN, Zapis, Adresy
+telefonu, Plik, Zablokuj); kliknięcie otwiera ten sam ekran co dawny przycisk. (4) **Karta:** „Otwórz w karcie ↗” →
+ikony pod listą po lewej. Zapisz wynik i wersję Chrome.
 
 ## Formatowanie i lint (przegląd czystości V3, CN1)
 

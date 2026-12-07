@@ -632,6 +632,37 @@ zmiana szerokości okna nie przerysowuje widoków:
   po prawej.
 - Okienko wtyczki nie ma kolumn: jak dotąd jeden widok naraz (`show`).
 
+**Lista w okienku bez przewijania okna** (`views/list.ts`, `static/popup.css`). Chrome daje okienku najwyżej
+600 px wysokości; wyższa treść przewijała całe okienko i ucinała przyciski pod listą (najczęściej z sekcją
+„Pasujące do tej strony”). Teraz w okienku `listView` opakowuje widok w `div.list-view`:
+
+| Element | CSS | Skutek |
+|---|---|---|
+| `.list-view` | `display: flex; flex-direction: column; max-height: calc(600px - 1.6rem)` | kolumna nie wyższa niż okienko minus `padding` elementu `main` |
+| dzieci `.list-view` | `flex-shrink: 0` | zakładki, szukaj, pasujące, przyciski, linia stanu nie kurczą się |
+| `.list-view > ul.entries` | `flex: 0 1 auto; min-height: 6rem; max-height: none` | kurczy się tylko lista wpisów i przewija się w środku |
+| `.matches ul.entries` | `max-height: 7.5rem` | wiele pasujących: ok. dwa wiersze, reszta przewijana |
+
+W karcie bez zmian: lista jest w `.split-list` (`showSplit`), która już przewija listę w kolumnie.
+
+**Przyciski pod listą jako ikony** (`listActions`, `actionButton`). Sześć przycisków w jednym rzędzie
+(`.list-actions { flex-wrap: nowrap }`), „Zablokuj” odsunięty w prawo (`.lock { margin-left: auto }`):
+
+| Ikona | `aria-label` | `title` (podpowiedź) |
+|---|---|---|
+| 🔄 | Synchronizuj | Synchronizuj – z telefonem |
+| 🔢 | PIN | PIN – logowanie PIN-em |
+| 💾 | Zapis | Zapis – pytanie o zapis haseł |
+| 📱 | Adresy telefonu | … – np. w domu i przez Tailscale, parowanie z innym telefonem |
+| 📁 | Plik | … – import i eksport (PassHolder JSON, Bitwarden JSON, NordPass CSV) |
+| 🔒 | Zablokuj | Zablokuj |
+
+Ikona jest w `<span aria-hidden="true">`, więc czytnik ekranu czyta samą nazwę z `aria-label`. W testach
+`byText()` (`test/ui/fake-chrome.ts`) znajduje przycisk także po `aria-label`, więc `byText(app, "Synchronizuj")`
+działa bez zmian. Pilnują tego `test/ui/list-view.test.ts` („buttons under the list”) i `test/ui/theme-css.test.ts`
+(„popup list height”), a `scripts/screenshots.mjs` dla każdego zrzutu listy w okienku sprawdza wysokość ≤ 600 px i
+jeden rząd przycisków (zrzut `24-dluga-lista.png`: pasujące + długa lista).
+
 **Ciemny motyw i listy rozwijane.** `:root` ma `color-scheme: light dark`, a kolory biorą się ze zmiennych
 (`--bg`, `--fg` …) przełączanych przez `@media (prefers-color-scheme: dark)`. Pola mają przezroczyste tło, ale
 `select`, `option` i `optgroup` dostają pełne `background-color: var(--bg)` i `color: var(--fg)`: Chrome rysuje

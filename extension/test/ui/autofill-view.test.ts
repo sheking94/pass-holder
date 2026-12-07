@@ -55,7 +55,7 @@ describe("autofill in the list view", () => {
     ).toEqual(["Poczta"]);
     expect(fillButtons(section)).toHaveLength(1);
     expect(
-      [...app.querySelectorAll("#app > .entries .name")].map((n) =>
+      [...app.querySelectorAll(".list-view > .entries .name")].map((n) =>
         n.textContent!.replace(/ •$/, ""),
       ),
     ).toEqual(["Bank", "Poczta"]);
@@ -87,10 +87,10 @@ describe("autofill in the list view", () => {
   it("cards and contacts get a fill button in every row", async () => {
     const { app } = await open({ activeTab: TAB });
     await click(tabs(app)[2]!);
-    expect(fillButtons(app.querySelector("#app > .entries")!)).toHaveLength(2);
+    expect(fillButtons(app.querySelector(".list-view > .entries")!)).toHaveLength(2);
     expect(app.querySelector(".matches:not([hidden])")).toBeNull();
     await click(tabs(app)[1]!);
-    expect(fillButtons(app.querySelector("#app > .entries")!)).toHaveLength(1);
+    expect(fillButtons(app.querySelector(".list-view > .entries")!)).toHaveLength(1);
     await click(tabs(app)[3]!);
     expect(fillButtons(app)).toHaveLength(0);
     await click(tabs(app)[4]!);

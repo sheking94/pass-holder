@@ -1,7 +1,7 @@
 // Screenshots of the popup with sample entries of every type: node extension/scripts/screenshots.mjs <dir>
 // Bundles test/screens/harness.ts, opens it with popup.css in Chromium (Playwright): the popup 460 px wide, the
 // save question window, then the extension in a tab at 900, 1920, 2560 and 3840 px (index.html?tab). Checks
-// every shot: no horizontal scroll, the tabs in one row, secrets masked (except the revealed one), the save
+// every shot: no horizontal scroll, the tabs in one row, the list no higher than the popup with its buttons in one row, secrets masked (except the revealed one), the save
 // question fits its window; in a tab the list and the entry side by side from 1000 px, the text size.
 import { build } from "esbuild";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -61,6 +61,7 @@ const SHOTS = [
   ["17-ustawienia-zapisu.png", (s) => s.openSaveSettings()],
   ["18-eksport-zip.png", (s) => s.openZipExport()],
   ["19-import-zip.png", (s) => s.importZip()],
+  ["24-dluga-lista.png", (s) => s.showLongList()],
 ];
 // The save question window (save/prompt-window.ts, 460 × 440 with its frame): its page is about 444 × 390
 // (Windows title bar and borders); the content must fit without scrolling.
@@ -100,6 +101,12 @@ try {
       clippedTabs: [...document.querySelectorAll(".tabs button")]
         .filter((b) => b.scrollWidth > b.clientWidth)
         .map((b) => b.title),
+      // The list in the popup: the page no higher than the popup, the buttons under the list in one row.
+      pageHeight: document.documentElement.scrollHeight,
+      listView: Boolean(document.querySelector(".list-view")),
+      actionRows: new Set(
+        [...document.querySelectorAll(".list-actions button")].map((b) => b.offsetTop),
+      ).size,
       // A secret field still masked shows „Pokaż”; one shown as text while its toggle says „Pokaż” is a bug.
       revealed: [...document.querySelectorAll(".row")].filter((row) => {
         const toggle = [...row.children].find(
@@ -116,6 +123,10 @@ try {
         );
     }
     if (check.overflow > 0) problems.push(`${file}: horizontal scroll of ${check.overflow} px`);
+    if (check.listView && check.pageHeight > 600)
+      problems.push(`${file}: popup content ${check.pageHeight} px high, the popup shows 600 px`);
+    if (check.listView && check.actionRows !== 1)
+      problems.push(`${file}: buttons under the list in ${check.actionRows} rows`);
     if (check.clippedTabs.length)
       problems.push(`${file}: tab labels cut off: ${check.clippedTabs.join(", ")}`);
     if (check.tabRows > 1) problems.push(`${file}: tabs in ${check.tabRows} rows`);
