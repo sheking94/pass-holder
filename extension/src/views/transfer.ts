@@ -1,7 +1,7 @@
 import { PassHolderError, transfer } from "@passholder/core";
 import { importSummary } from "../import-summary.ts";
 import { entriesNoun, filesNoun, missingFilesSentence, skippedFilesPhrase } from "../plural.ts";
-import { busy, h, passwordField, setStatus, show, statusLine } from "../ui/dom.ts";
+import { busy, form, h, passwordField, setStatus, show, statusLine } from "../ui/dom.ts";
 import { downloadFile } from "../ui/download.ts";
 import { showInTab } from "../ui/page.ts";
 import { store } from "../ui/state.ts";
@@ -116,8 +116,8 @@ function exportSection(status: HTMLElement) {
   const formats = formatChoices();
   // Security review V3-N6: the master password again, so a moment at an unlocked browser is not enough.
   const password = h("input", { type: "password", autocomplete: "current-password" });
-  const exportButton = h("button", { type: "button", class: "danger" }, "Pobierz plik");
-  exportButton.addEventListener("click", () => {
+  // A <form>: Enter in the password field downloads, like „Pobierz plik”.
+  const exportFile = () => {
     if (!understood.checked)
       return setStatus(status, "Najpierw zaznacz, że rozumiesz ryzyko.", true);
     if (password.value === "")
@@ -129,30 +129,37 @@ function exportSection(status: HTMLElement) {
       await store.confirmMasterPassword(typed);
       await exportAs(format, status);
     });
-  });
+  };
 
   const skipped = transfer.countAttachments(store.allContents());
   return h(
     "fieldset",
     {},
     h("legend", {}, "Eksport"),
-    ...formats.nodes,
-    skipped > 0 &&
+    form(
+      exportFile,
+      ...formats.nodes,
+      skipped > 0 &&
+        h(
+          "p",
+          { class: "hint" },
+          `${skippedFilesPhrase(skipped)} w formatach JSON i CSV. Wybierz PassHolder ZIP, żeby je zabrać.`,
+        ),
+      formats.warning,
       h(
-        "p",
-        { class: "hint" },
-        `${skippedFilesPhrase(skipped)} w formatach JSON i CSV. Wybierz PassHolder ZIP, żeby je zabrać.`,
+        "label",
+        { class: "check" },
+        understood,
+        "Rozumiem, plik będzie zawierał hasła jawnym tekstem",
       ),
-    formats.warning,
-    h(
-      "label",
-      { class: "check" },
-      understood,
-      "Rozumiem, plik będzie zawierał hasła jawnym tekstem",
+      h("label", {}, MASTER_PASSWORD_LABEL),
+      passwordField(password).row,
+      h(
+        "div",
+        { class: "actions" },
+        h("button", { type: "submit", class: "danger" }, "Pobierz plik"),
+      ),
     ),
-    h("label", {}, MASTER_PASSWORD_LABEL),
-    passwordField(password).row,
-    h("div", { class: "actions" }, exportButton),
   );
 }
 

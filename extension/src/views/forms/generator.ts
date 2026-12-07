@@ -9,7 +9,7 @@ import {
   type GeneratorOptions,
 } from "@passholder/core";
 import { STORAGE_KEYS } from "../../storage.ts";
-import { h, setStatus } from "../../ui/dom.ts";
+import { h, helperButton, setStatus } from "../../ui/dom.ts";
 import { local } from "../../ui/state.ts";
 
 const GROUP_LABELS: Record<CharacterGroup, string> = {
@@ -64,6 +64,6 @@ export async function passwordGenerator(
       { class: "groups" },
       ...groupBoxes.map(({ group, box }) => h("label", {}, box, GROUP_LABELS[group])),
     ),
-    h("div", { class: "actions" }, h("button", { type: "button", onclick: generate }, "Generuj")),
+    h("div", { class: "actions" }, helperButton({ onclick: generate }, "Generuj")),
   );
 }

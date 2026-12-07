@@ -4,7 +4,7 @@ import type { ActionResult } from "../result.ts";
  * editable fields; locked, it shows no password (the info carries none).
  */
 import { errorMessage } from "../error-messages.ts";
-import { h, secretField, statusLine } from "../ui/dom.ts";
+import { h, helperButton, secretField, statusLine } from "../ui/dom.ts";
 import { icon } from "../ui/icons.ts";
 import { setStatus } from "../ui/status.ts";
 import type { SaveDraft, SavePreviewResponse, SavePromptInfo } from "./messages.ts";
@@ -73,11 +73,17 @@ class SavePrompt {
       this.button("Nie teraz", {}, () => void this.send("later")),
       this.button("Nigdy dla tej strony", { class: "small" }, () => void this.send("never")),
     );
-    this.close = this.button(
+    // Out of the Tab order: Tab goes through the fields, then the answers (see helperButton).
+    this.close = helperButton(
+      {
+        class: "small close",
+        "aria-label": "Zamknij",
+        title: "Zamknij",
+        onclick: () => void this.send("later"),
+      },
       icon("close"),
-      { class: "small close", "aria-label": "Zamknij", title: "Zamknij" },
-      () => void this.send("later"),
     );
+    this.buttons.push(this.close);
     this.fields.username.addEventListener("input", () => void this.preview());
     this.fields.password.addEventListener("input", () => void this.preview());
   }
@@ -159,13 +165,17 @@ function lockedLayout(prompt: SavePrompt, info: SavePromptInfo): HTMLElement {
   );
 }
 
-/** Open vault: the editable name, login and password. */
+/**
+ * Open vault: the editable name, login and password. A <form> whose submit button is „Zapisz”: Enter in a field
+ * clicks it (its click handler saves), and does nothing while it is disabled (empty password, already saved).
+ */
 function unlockedLayout(prompt: SavePrompt, info: SavePromptInfo): HTMLElement {
   prompt.refresh();
   const f = prompt.fields;
+  prompt.primary.type = "submit";
   return h(
-    "section",
-    { class: "save-prompt" },
+    "form",
+    { class: "save-prompt", onsubmit: (event: Event) => event.preventDefault() },
     h("div", { class: "save-head" }, prompt.title, prompt.close),
     f.nameBox,
     h("label", {}, "Login"),
