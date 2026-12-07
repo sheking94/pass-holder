@@ -1,8 +1,8 @@
 import { fromBase64, toBase64, type p2p } from "@passholder/core";
 import * as files from "@passholder/core/files";
 import { PhoneClient } from "./phone-client.ts";
-import { invalidPinMessage, isValidPin } from "./pin-lock.ts";
-import { PinStore, type PinOptions, type PinStatus } from "./pin-store.ts";
+import { INVALID_PIN, isValidPin } from "./pin-lock.ts";
+import { PinStore, type PinStatus } from "./pin-store.ts";
 import { STORAGE_KEYS, type KeyValueStore } from "./storage.ts";
 import { AccountStore, unwrapWithPassword, type Account } from "./vault/account.ts";
 import { VaultEntries } from "./vault/entries.ts";
@@ -252,12 +252,11 @@ export class VaultStore {
    * Works offline like unlock(), but with the PIN set in enablePin(). Every wrong PIN counts; after
    * MAX_PIN_ATTEMPTS in a row the PIN is deleted and only the master password works (see PinStore).
    */
-  async unlockWithPin(pin: string): Promise<{ movedToMemory: boolean }> {
+  async unlockWithPin(pin: string): Promise<void> {
     const account = await this.accounts.require();
-    const { keys, movedToMemory } = await this.pin.unlock(pin);
+    const keys = await this.pin.unlock(pin);
     const vault = await this.vaultSession.loadVault(keys.vaultKey);
     await this.vaultSession.start(keys.vaultKey, vault, account);
-    return { movedToMemory };
   }
 
   /** See VaultSession.resume. */
@@ -291,13 +290,12 @@ export class VaultStore {
     return this.pin.status();
   }
 
-  /** Turns on unlocking with a PIN (needs an unlocked vault). See PinStore.enable for where it is kept. */
-  async enablePin(pin: string, options: PinOptions): Promise<void> {
-    // Before requireKeys(): a PIN of the wrong shape is reported as such even while locked.
-    if (!isValidPin(pin, options.rememberAfterRestart))
-      throw new Error(invalidPinMessage(options.rememberAfterRestart));
+  /** Turns on unlocking with a PIN (needs an unlocked vault); it works after a browser restart (PinStore.enable). */
+  async enablePin(pin: string): Promise<void> {
+    // Before requireKeys(): a PIN of the wrong length is reported as such even while locked.
+    if (!isValidPin(pin)) throw new Error(INVALID_PIN);
     const keys = this.vaultSession.requireKeys();
-    await this.pin.enable(pin, { vaultKey: fromBase64(keys.vaultKey) }, options);
+    await this.pin.enable(pin, { vaultKey: fromBase64(keys.vaultKey) });
   }
 
   disablePin(): Promise<void> {

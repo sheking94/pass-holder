@@ -119,16 +119,17 @@ Strony dzielą termin przez `storage.session`, więc blokada w jednej blokuje ws
 
 PIN to skrót zamiast hasła głównego, **tylko w tej jednej przeglądarce**. Hasło główne działa zawsze.
 
-- Włączanie: przycisk **PIN** na liście (przy odblokowanym sejfie). PIN w pamięci to 4-6 cyfr albo długi PIN
-  (jak niżej); PIN na dysku musi być długi.
+- Włączanie: przycisk **PIN** na liście (przy odblokowanym sejfie). PIN ma **4-8 dowolnych znaków** (cyfry,
+  litery, spacje, znaki specjalne; mogą być same cyfry). Długość liczona w znakach `string.length`.
 - Po **5 błędnych PIN-ach z rzędu** PIN jest kasowany i trzeba podać hasło główne. Próby z kilku kart wtyczki
   idą po kolei (`navigator.locks`, blokada `passholder-pin` w `PinStore.unlock`), więc każda się liczy
   (przegląd V3-N4).
-- Domyślnie PIN jest tylko w pamięci (`chrome.storage.session`): po zamknięciu Chrome albo przeładowaniu
-  wtyczki trzeba raz podać hasło główne.
-- **„Pamiętaj PIN po zamknięciu przeglądarki”** zapisuje go na dysku (`chrome.storage.local`). Ten tryb
-  wymaga **długiego PIN-u**: co najmniej 8 znaków i nie same cyfry. Stary krótki PIN zapisany na dysku jest
-  po udanym odblokowaniu przenoszony do pamięci.
+- PIN jest **zawsze zapamiętany** na dysku (`chrome.storage.local`): działa też po zamknięciu Chrome i
+  przeładowaniu wtyczki (decyzja właściciela 2026-12-07; wcześniej domyślnie tylko w pamięci, a na dysku tylko długi PIN).
+- **Migracja ze starszych wersji:** PIN trzymany w pamięci (`chrome.storage.session`) jest przy pierwszym
+  odczycie przenoszony na dysk (`PinStore.find`; `PinLock` jest już zaszyfrowany, więc PIN nie jest potrzebny). PIN
+  sprzed restartu, który się już skasował, trzeba włączyć od nowa. Stary długi PIN (9-64 znaki) dalej otwiera sejf
+  (`isAcceptedPin`); nowy PIN musi mieć 4-8 znaków (`isValidPin`).
 - Ponowne parowanie po zmianie hasła głównego na telefonie wyłącza PIN ([Zmiana hasła głównego](#zmiana-hasła-głównego)).
 
 **Kryptografia** (`extension/src/pin-lock.ts`):
@@ -143,8 +144,8 @@ PinLock = { kdf, wrappedKeys: wrapped, failedAttempts }
 Zły PIN daje inny klucz, więc tag GCM się nie zgadza (`WrongPinError`). Wtyczka nigdy nie zapisuje hasła
 głównego, tylko klucz sejfu.
 
-**Przechowywanie** (`pin-store.ts`, `PinStore`): `PinLock` leży albo w `session`, albo w `local`, nigdy w
-obu. `unlock(pin)` odrzuca zły format bez liczenia próby, a licznik zapisuje **przed** sprawdzeniem PIN-u
+**Przechowywanie** (`pin-store.ts`, `PinStore`): `PinLock` leży w `local`; `disable()` kasuje go też z
+`session` (stare wersje). `unlock(pin)` odrzuca złą długość (poza 4-64) bez liczenia próby, a licznik zapisuje **przed** sprawdzeniem PIN-u
 (Argon2id trwa ok. 1 s; zamknięcie okienka w trakcie nie daje darmowej próby). Odczyt i zapis licznika nie są
 atomowe, więc cała próba biegnie pod blokadą Web Locks `passholder-pin` (`pinAttemptLock`; okienko, karty i
 service worker mają ten sam origin wtyczki); bez `navigator.locks` (testy w Node) kolejka w obrębie jednego
@@ -152,15 +153,21 @@ kontekstu. Parametry KDF z `PinLock` są sprawdzane (`assertKdfParamsAcceptable`
 licznik. Parowanie przeglądarki (`pairFinish`) i odłączenie kasują PIN; `repair` (inny telefon) go
 zostawia, bo klucz sejfu jest ten sam.
 
-**Słabość krótkiego PIN-u (uczciwie):**
+**Słabość krótkiego PIN-u na dysku (uczciwie):**
 
 - Limit 5 prób chroni tylko przed zgadywaniem przez okienko wtyczki.
-- Kto zdobędzie `PinLock` (sól + `wrappedKeys`), sprawdza PIN-y u siebie bez limitu. Szacunek (nie
-  mierzony): minuty dla 4 cyfr, godziny dla 6 cyfr.
+- `PinLock` (sól + `wrappedKeys`) leży na dysku w profilu Chrome. Kto zdobędzie kopię profilu (kradzież
+  niezaszyfrowanego dysku, kopia zapasowa, złośliwy program na koncie), sprawdza PIN-y u siebie bez limitu, a
+  dobry PIN daje klucz sejfu (`vaultKey`), czyli wszystkie wpisy z lokalnej kopii. Szacunek (nie mierzony; Argon2id
+  64 MiB/3 iteracje, ok. 0,3 s na próbę na rdzeń, 8 rdzeni): 4 cyfry (10⁴) – kilka minut; 8 cyfr (10⁸) – ok. 1,5 miesiąca
+  na takim komputerze, dużo mniej na wielu maszynach; 4 dowolne znaki drukowalne (ok. 95⁴ ≈ 8·10⁷) – ok. miesiąca; 8 dowolnych
+  znaków (95⁸ ≈ 7·10¹⁵) – praktycznie niewykonalne, o ile PIN nie jest słowem ze słownika.
+- Przed zmianą 2026-12-07 PIN na dysku musiał mieć ≥ 8 znaków i nie same cyfry (przegląd bezpieczeństwa S4).
+  Ta zmiana świadomie to cofa na prośbę właściciela.
 - Wtyczka jest „rozpakowana” (tryb dewelopera), więc ktoś przy odblokowanym koncie systemowym może odczytać
   `chrome.storage` narzędziami deweloperskimi.
-- Dlatego PIN na dysku musi być długi, a dysk powinien być zaszyfrowany (BitLocker). Prawdziwy limit prób
-  wymagałby sprzętu (TPM), do którego wtyczka nie ma dostępu.
+- Zalecenia: zaszyfrowany dysk (BitLocker), PIN dłuższy z literami. Prawdziwy limit prób wymagałby sprzętu
+  (TPM), do którego wtyczka nie ma dostępu. Hasło główne i telefon nie są zagrożone (PIN nie jest pochodną hasła).
 
 Widoki: `views/locked.ts` (`pinLockedView`), `views/pin-settings.ts`.
 

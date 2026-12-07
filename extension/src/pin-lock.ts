@@ -16,33 +16,29 @@ import {
  * browser already has after a normal unlock, so the vault can be opened again without typing the
  * master password. The phone knows nothing about the PIN.
  *
- * A 4-6 digit PIN has at most a million values. Argon2id makes each guess slow, but someone who has a
- * copy of the PinLock can try them all offline (minutes for 4 digits, hours for 6). The attempt limit
- * only stops someone who guesses through the popup. That is fine while the lock is in session storage
- * (memory), but not on disk, so a PIN kept after a browser restart must be a long one (S4 of the
- * security review): at least 8 characters and not only digits. See docs/FUNKCJE.md, "PIN we wtyczce".
+ * The PIN is 4-8 characters of any kind (digits only too) and is always kept on disk, so it works after a
+ * browser restart (owner's decision, 2026-12-07). The attempt limit only stops someone who guesses through
+ * the popup: someone with a copy of the PinLock (a copy of the Chrome profile) can try PINs offline without a
+ * limit, and a 4-digit PIN falls in minutes. See docs/FUNKCJE.md, "PIN we wtyczce".
  */
 
-export const SHORT_PIN_MIN_LENGTH = 4;
-export const SHORT_PIN_MAX_LENGTH = 6;
-/** A short PIN: 4-6 digits. Allowed only while the PIN lock is kept in memory. */
-export const PIN_PATTERN = new RegExp(`^\\d{${SHORT_PIN_MIN_LENGTH},${SHORT_PIN_MAX_LENGTH}}$`);
-
-export const LONG_PIN_MIN_LENGTH = 8;
-export const LONG_PIN_MAX_LENGTH = 64;
+export const PIN_MIN_LENGTH = 4;
+export const PIN_MAX_LENGTH = 8;
+/**
+ * Older versions allowed long PINs of up to 64 characters. Such a PIN still opens its lock (accepted on
+ * unlock), but a new PIN must be PIN_MIN_LENGTH-PIN_MAX_LENGTH characters.
+ */
+export const LEGACY_PIN_MAX_LENGTH = 64;
 
 /** After this many wrong PINs in a row the PIN is deleted and only the master password works. */
 export const MAX_PIN_ATTEMPTS = 5;
 
-/** Shown wherever a PIN of the wrong shape is typed. */
-export const INVALID_PIN = `PIN musi mieć od ${SHORT_PIN_MIN_LENGTH} do ${SHORT_PIN_MAX_LENGTH} cyfr albo co najmniej ${LONG_PIN_MIN_LENGTH} znaków (nie same cyfry)`;
-
-/** Shown when a short PIN is chosen together with "remember after restart". */
-export const INVALID_REMEMBERED_PIN = `PIN pamiętany po zamknięciu przeglądarki musi mieć co najmniej ${LONG_PIN_MIN_LENGTH} znaków i zawierać literę lub inny znak niż cyfra`;
+/** Shown wherever a new PIN of the wrong length is typed. */
+export const INVALID_PIN = `PIN musi mieć od ${PIN_MIN_LENGTH} do ${PIN_MAX_LENGTH} znaków`;
 
 const PIN_LOCK_AAD = "passholder/v1/pin-lock";
 
-/** Kept in chrome.storage (session by default, local if the user asks for the PIN to survive a restart). */
+/** Kept in chrome.storage.local (older versions could keep it in session storage, see PinStore). */
 export interface PinLock {
   /** Own Argon2id salt and parameters, unrelated to the master password ones. */
   kdf: KdfParams;
@@ -59,18 +55,14 @@ export interface UnlockKeys {
 
 export class WrongPinError extends Error {}
 
-/** 8-64 characters, at least one of them not a digit: far too many values to try offline. */
-export function isLongPin(pin: string): boolean {
-  return pin.length >= LONG_PIN_MIN_LENGTH && pin.length <= LONG_PIN_MAX_LENGTH && /\D/.test(pin);
+/** A new PIN: 4-8 characters of any kind. */
+export function isValidPin(pin: string): boolean {
+  return pin.length >= PIN_MIN_LENGTH && pin.length <= PIN_MAX_LENGTH;
 }
 
-/** A short PIN or a long one. rememberAfterRestart allows only a long one. */
-export function isValidPin(pin: string, rememberAfterRestart = false): boolean {
-  return isLongPin(pin) || (!rememberAfterRestart && PIN_PATTERN.test(pin));
-}
-
-export function invalidPinMessage(rememberAfterRestart: boolean): string {
-  return rememberAfterRestart ? INVALID_REMEMBERED_PIN : INVALID_PIN;
+/** What unlock accepts: a new PIN or a long one set by an older version (up to LEGACY_PIN_MAX_LENGTH). */
+export function isAcceptedPin(pin: string): boolean {
+  return pin.length >= PIN_MIN_LENGTH && pin.length <= LEGACY_PIN_MAX_LENGTH;
 }
 
 export async function createPinLock(pin: string, keys: UnlockKeys): Promise<PinLock> {
@@ -83,7 +75,7 @@ export async function createPinLock(pin: string, keys: UnlockKeys): Promise<PinL
 
 /** Throws WrongPinError if the PIN is wrong (the GCM tag does not verify). */
 export async function openPinLock(pin: string, lock: PinLock): Promise<UnlockKeys> {
-  if (!isValidPin(pin)) throw new WrongPinError(INVALID_PIN);
+  if (!isAcceptedPin(pin)) throw new WrongPinError(INVALID_PIN);
   // Security review V3-I5: the lock is read from storage, so its KDF gets the same bounds as one from the phone.
   assertKdfParamsAcceptable(lock.kdf);
   const pinKey = await deriveMasterKey(pin, lock.kdf);

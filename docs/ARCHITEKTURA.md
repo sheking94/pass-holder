@@ -86,7 +86,7 @@ osobno przez `fake-indexeddb`). Treść jawna nigdy nie jest zapisywana: odszyfr
 | `src/result.ts` | `ActionResult` (`{ ok: true }` albo `{ ok: false; error }`): wynik akcji przesyłany między tłem a stronami (wypełnianie, odpowiedź na pytanie o zapis) |
 | `src/phone-urls.ts` | adresy telefonu: `normalizePhoneUrl` (tylko IPv4), `requirePhoneUrls` (co najmniej jeden), `learnedPhoneUrls`, `withLearned`, `answeredFirst`, `pickPhone` (wybór działającego adresu, ping 4 s) |
 | `src/auto-lock.ts` | blokada po 15 minutach: `watchIdle` na stronie i alarm w service workerze |
-| `src/pin-lock.ts`, `src/pin-store.ts` | PIN: kryptografia (`createPinLock`, `openPinLock`) i przechowywanie z licznikiem prób |
+| `src/pin-lock.ts`, `src/pin-store.ts` | PIN: kryptografia (`createPinLock`, `openPinLock`, `isValidPin` 4-8 znaków, `isAcceptedPin` także stare do 64) i przechowywanie zawsze w `chrome.storage.local` z licznikiem prób i migracją z `session` |
 | `src/import-summary.ts`, `src/plural.ts` | polskie podsumowanie importu (dodano, duplikaty, pominięte) i odmiana „wpis/wpisy/wpisów” oraz zdanie o pominiętych plikach (`skippedFilesPhrase`) |
 | `src/clipboard.ts`, `src/background.ts`, `src/offscreen.ts` | czyszczenie schowka po minucie (alarm + dokument offscreen); `background.ts` ma jeden nasłuch `onMessage`, który rozdziela komunikaty po `type` (`password-copied`, `fill`, `save-*`), i obsługuje polecenie `fill-login` |
 | `src/autofill/fill-tab.ts` | `fillTab` (sprawdza sejf, wpis, adres karty, https, `matchSavedLogins`; wstrzykuje skrypt), `onFillCommand` (skrót: tylko login dokładnego hosta), `chromeFillTabApi` (`FillTabApi`: `tabs.get`, `scripting.executeScript`, przypięty origin) |
@@ -99,7 +99,7 @@ osobno przez `fake-indexeddb`). Treść jawna nigdy nie jest zapisywana: odszyfr
 | `src/save/prompt-window.ts` | `PromptWindows`: okno pytania (`chrome.windows.create`, `type: "popup"`, 380 × 420 przy prawym górnym rogu okna karty), odznaka „?” (`chrome.action.setBadgeText` dla karty), mapa karta → okno w `storage.session`, `show`/`hide`/`closeWindow`/`id_card`/`closedByUser` |
 | `src/views/save-settings.ts`, `save-question.ts` | „Zapis haseł” (przełącznik `onToggle`, lista „Nigdy” `neverHosts`) i pytanie w okienku po odblokowaniu (`showUnlocked` w `locked.ts` pyta tło o kandydata karty) |
 | `src/page-mode.ts`, `src/open-in-tab.ts` | tryby strony, przycisk „Otwórz w karcie ↗” (`OpenTabApi`, `chromeOpenTabApi`) |
-| `src/ui/dom.ts` | pomocniki DOM: `h`, `show`, `form`, `passwordField` i `secretField` (pole wrażliwe: „Pokaż/Ukryj”, „Kopiuj”; oba na wspólnym `visibilityToggle`), `pinInput({ autocomplete?, long? })`, `confirmButton`, `confirmBox`, `busy` |
+| `src/ui/dom.ts` | pomocniki DOM: `h`, `show`, `form`, `passwordField` i `secretField` (pole wrażliwe: „Pokaż/Ukryj”, „Kopiuj”; oba na wspólnym `visibilityToggle`), `pinInput({ autocomplete?, maxLength? })`, `confirmButton`, `confirmBox`, `busy` |
 | `src/ui/copy.ts`, `src/ui/status.ts` | kopiowanie (`copyText`, `copySecret` z czyszczeniem schowka), linia statusu |
 | `src/ui/list-editor.ts` | `listEditor`: lista z „+ Dodaj” i „Usuń” (adresy, aplikacje, telefony, własne pola) |
 | `src/ui/page.ts` | `MODE`, `IN_TAB`, `showInTab(tryb, widok)`, `openInTabButton` |
@@ -611,7 +611,8 @@ i `test/screens/harness.ts`. Bez rejestracji `views()` rzuca błąd. `backToList
 `entryRow(…, fillable, copyable)` → miejsce wiersza `"list" | "matches"`; `candidatesIn(root, strict)` i
 `isVisible(el, strict)` → `VisibilityCheck` `"basic" | "strict"`; `enablePin(pin, remember)` →
 `enablePin(pin, { rememberAfterRestart })` (`PinOptions`, też w `PinStore.enable`); `pinInput(autocomplete, long)` →
-`pinInput({ autocomplete, long })`.
+`pinInput({ autocomplete, long })`. Od 2026-12-07 PIN jest zawsze zapamiętany: `enablePin(pin)` i
+`pinInput({ autocomplete, maxLength })` (opcja `rememberAfterRestart` i `PinOptions` usunięte, FUNKCJE „PIN we wtyczce”).
 
 **Wspólna logika w jednym miejscu**:
 

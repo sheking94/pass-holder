@@ -1,42 +1,25 @@
 import {
-  invalidPinMessage,
+  INVALID_PIN,
   isValidPin,
-  LONG_PIN_MIN_LENGTH,
   MAX_PIN_ATTEMPTS,
+  PIN_MAX_LENGTH,
+  PIN_MIN_LENGTH,
 } from "../pin-lock.ts";
-import type { PinStatus } from "../pin-store.ts";
-import {
-  busy,
-  form,
-  h,
-  passwordField,
-  pinInput,
-  setPinShape,
-  setStatus,
-  show,
-  statusLine,
-} from "../ui/dom.ts";
+import { busy, form, h, passwordField, pinInput, setStatus, show, statusLine } from "../ui/dom.ts";
 import { store } from "../ui/state.ts";
 import { backToListButton, views } from "./router.ts";
 
 /** "PIN" on the list: how the PIN is set up now, or the form that turns it on. */
 export async function pinSettingsView() {
   const current = await store.pinStatus();
-  if (current) pinEnabledView(current);
+  if (current) pinEnabledView();
   else pinSetupView();
 }
 
-function pinEnabledView(current: PinStatus) {
+function pinEnabledView() {
   show(
     h("h1", {}, "Logowanie PIN-em"),
-    h(
-      "p",
-      {},
-      "PIN jest włączony. ",
-      current.rememberedAfterRestart
-        ? "Działa też po ponownym uruchomieniu przeglądarki."
-        : "Po zamknięciu przeglądarki trzeba będzie raz podać hasło główne.",
-    ),
+    h("p", {}, "PIN jest włączony. Działa też po ponownym uruchomieniu przeglądarki."),
     h(
       "div",
       { class: "actions" },
@@ -62,24 +45,12 @@ function pinEnabledView(current: PinStatus) {
 function pinSetupView() {
   const pin = pinInput({ autocomplete: "new-password" });
   const repeat = pinInput({ autocomplete: "new-password" });
-  const label = h("label", {});
   const status = statusLine();
-  // On disk the PIN must be long (S4 of the security review), so the inputs change with the checkbox.
-  const setLong = (long: boolean) => {
-    label.textContent = long
-      ? `PIN (co najmniej ${LONG_PIN_MIN_LENGTH} znaków, nie same cyfry)`
-      : "PIN (4-6 cyfr)";
-    setPinShape(pin, long);
-    setPinShape(repeat, long);
-  };
-  const remember = h("input", { type: "checkbox", onchange: () => setLong(remember.checked) });
-  setLong(false);
   const submit = () => {
-    if (!isValidPin(pin.value, remember.checked))
-      return setStatus(status, invalidPinMessage(remember.checked), true);
+    if (!isValidPin(pin.value)) return setStatus(status, INVALID_PIN, true);
     if (pin.value !== repeat.value) return setStatus(status, "PIN-y się różnią", true);
     void busy(status, "Liczę klucz z PIN-u…", async () => {
-      await store.enablePin(pin.value, { rememberAfterRestart: remember.checked });
+      await store.enablePin(pin.value);
       views().list({ message: "PIN włączony. Użyjesz go po zablokowaniu sejfu." });
     });
   };
@@ -93,15 +64,18 @@ function pinSetupView() {
     ),
     form(
       submit,
-      label,
+      h(
+        "label",
+        {},
+        `PIN (${PIN_MIN_LENGTH}-${PIN_MAX_LENGTH} dowolnych znaków, mogą być same cyfry)`,
+      ),
       passwordField(pin).row,
       h("label", {}, "Powtórz PIN"),
       passwordField(repeat).row,
-      h("label", { class: "check" }, remember, "Pamiętaj PIN po zamknięciu przeglądarki"),
       h(
         "p",
         { class: "hint" },
-        `Bez tej opcji PIN jest tylko w pamięci przeglądarki. Z nią trafia na dysk, gdzie ktoś z kopią profilu Chrome mógłby zgadywać go bez limitu prób, dlatego musi mieć co najmniej ${LONG_PIN_MIN_LENGTH} znaków i nie same cyfry. Zalecane szyfrowanie dysku.`,
+        "PIN jest zapisany na dysku i działa też po ponownym uruchomieniu przeglądarki. Ktoś z kopią profilu Chrome mógłby zgadywać go bez limitu prób (krótki PIN z samych cyfr w kilka minut), dlatego dłuższy PIN z literami chroni lepiej. Zalecane szyfrowanie dysku (BitLocker).",
       ),
       h(
         "div",

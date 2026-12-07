@@ -56,7 +56,7 @@ katalogu pakietu.
 | Pakiet | Pliki | Testy | Uwagi |
 |---|---|---|---|
 | `core` | 40 | 690 | w tym `core/test/p2p/`, `core/test/files/`, `core/test/autofill/` i `core/test/save/` |
-| `extension` | 39 | 435 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
+| `extension` | 39 | 436 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
 | `android/core` | 50 | 818 | 5 pomijane bez `PASSHOLDER_INTEROP_TEST=1`; w tym `autofill/` (wektory `core/test-vectors/autofill/`) i `save/` (wektory `core/test-vectors/save/`) |
 | `android/app` | 39 | 222 | Robolectric, zrzuty ekranów; w tym `autofill/`, ekrany autouzupełniania, zapis po odblokowaniu i załączniki (16 klas, po jednym teście), eksport i import ZIP (`TransferZip*`) |
 
@@ -128,7 +128,7 @@ nie parametry funkcji produkcyjnych.
 | `vault-store.test.ts`, `pairing-flow.test.ts` | wpisy v3 (edycja zachowuje pola loginu, odmowa nadpisania innego typu, stary sejf v2, za duży wpis), parowanie, złe hasło po zamknięciu okienka, wygaśnięcie po 10 min, inny sejf, odtwarzanie, kilka adresów, brak zgody Chrome, odłączanie (też `saveNever` i `saveCandidates`, V3-I3), KDF konta poza granicami (V3-I5); po zmianie hasła na telefonie: ponowne parowanie nowym hasłem (PIN wyłączony, stare hasło nie otwiera), stare hasło → komunikat o nowym haśle, nowe hasło innego sejfu → „To inny sejf”, telefon w `restore` nie traci kodu przy złym haśle |
 | `edge-cases.test.ts` | konflikty HLC, zablokowany sejf, słaby KDF od telefonu, telefon, który zapomniał przeglądarkę, limit 30 s |
 | `phone-urls.test.ts` | adresy IPv4, zera wiodące, porty, `pickPhone` (4 s) |
-| `pin.test.ts` | PIN: kształt, 5 prób, licznik przed sprawdzeniem, długi PIN na dysku, równoległe próby z kilku kart (V3-N4), KDF z pamięci poza granicami (V3-I5) |
+| `pin.test.ts` | PIN: 4-8 dowolnych znaków, 5 prób, licznik przed sprawdzeniem, PIN zawsze na dysku (działa po restarcie), migracja PIN-u z pamięci sesji na dysk, stary długi PIN dalej otwiera, równoległe próby z kilku kart (V3-N4), KDF z pamięci poza granicami (V3-I5) |
 | `import.test.ts` | `importContents` (wszystkie typy, duplikaty w sejfie i w pliku, ponowny import, wpis za duży, jeden zapis), `allContents`, podsumowanie importu |
 | `plural.test.ts` | odmiana „wpis/wpisy/wpisów” i `skippedFilesPhrase` (zgodny czasownik) |
 | `open-in-tab.test.ts` | tryby strony, przełączanie na otwartą kartę |
@@ -368,8 +368,8 @@ Zamknięcie okna systemowym przyciskiem: odznaka zostaje, klik w ikonę pokazuje
 okienko wtyczki → hasło albo PIN → najpierw pytanie o zapis, potem lista. (7) **Wyłączenie:** przełącznik wyłączony →
 Chrome cofa uprawnienie, formularze nie pytają (połączenie z telefonem po `http` nadal działa). Zapisz wersję Chrome.
 
-**PIN i karta.** PIN `4821` → Zablokuj → zły PIN „Pozostało prób: 4”, dobry otwiera; restart Chrome prosi o
-hasło główne. „Otwórz w karcie ↗” dwa razy: drugi raz przełącza na istniejącą kartę.
+**PIN i karta.** PIN `4821` → Zablokuj → zły PIN „Pozostało prób: 4”, dobry otwiera; po restarcie Chrome PIN dalej
+działa (od T41). „Otwórz w karcie ↗” dwa razy: drugi raz przełącza na istniejącą kartę.
 
 **T21. Pytanie o zapis na telefonie.** Aplikacja zainstalowana, usługa autouzupełniania włączona, w Chrome „inna usługa
 autouzupełniania”, sejf z kilkoma wpisami, w Ustawieniach „Pytaj o zapis haseł” włączone. (1) **Aplikacja, nowy
@@ -563,6 +563,15 @@ wróć do PassHolder → kolory się zmieniły. Przełącz tryb ciemny → aplik
 klucz, osoba, karta, notatka, dowód; wybrana zakładka ma ikonę wypełnioną. Wiersze listy mają te same ikony, menu
 „Więcej” to trzy kropki Material. (4) **Pliki:** wpis z plikami ma przy nazwie spinacz i liczbę. (5) **Autouzupełnianie:**
 „Szukaj w PassHolder” → wiersze z ikonami Material. Zapisz wynik, model telefonu i wersję Androida.
+
+**T41. PIN zawsze zapamiętany, 4-8 dowolnych znaków (wtyczka).** Wtyczka z nowego `extension\dist`
+(`chrome://extensions` → „Załaduj ponownie”). (1) **Migracja:** jeśli przed aktualizacją był włączony PIN tylko w
+pamięci, otwórz okienko bez restartu Chrome → ekran PIN-u, stary PIN otwiera; zamknij Chrome całkowicie i otwórz →
+dalej ekran PIN-u (nie hasła). (2) **Ekran PIN:** brak pola „Pamiętaj PIN po zamknięciu przeglądarki”; etykieta „PIN
+(4-8 dowolnych znaków, mogą być same cyfry)”. Wyłącz PIN, potem: `123` i `123456789` → „PIN musi mieć od 4 do 8 znaków”
+(pole i tak nie przyjmie 9. znaku); `ab#1` → włączony. (3) **Restart:** Zablokuj → zamknij Chrome całkowicie → otwórz
+okienko → ekran PIN-u, `ab#1` otwiera. (4) **Same cyfry:** ustaw `12345678`, Zablokuj, odblokuj. (5) **Limit:** 5 złych
+PIN-ów → PIN wyłączony, ekran hasła głównego. Zapisz wynik i wersję Chrome.
 
 ## Formatowanie i lint (przegląd czystości V3, CN1)
 
