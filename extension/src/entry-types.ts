@@ -23,7 +23,7 @@ export const TYPE_INFO: Record<
     editTitle: "Edytuj notatkę",
   },
   document: {
-    icon: "badge",
+    icon: "id_card",
     tab: "Dokumenty",
     newTitle: "Nowy dokument",
     editTitle: "Edytuj dokument",

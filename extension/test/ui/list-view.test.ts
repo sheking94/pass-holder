@@ -59,7 +59,7 @@ describe("list view tabs", () => {
       "person",
       "credit_card",
       "sticky_note_2",
-      "badge",
+      "id_card",
     ]);
     expect(t.map((b) => b.getAttribute("aria-pressed"))).toEqual([
       "true",

@@ -96,7 +96,7 @@ osobno przez `fake-indexeddb`). Treść jawna nigdy nie jest zapisywana: odszyfr
 | `src/save/candidates.ts` | `SaveCandidates` w service workerze: kandydat w `chrome.storage.session` (`saveCandidates`), lista „Nigdy” w `chrome.storage.local`; `onCandidate` (ten sam login z tej samej karty zachowuje id), `onPending`, `onInfo`, `onPreview`, `onAnswer`, `onAlarm` (alarm 2 min `save-expire:<karta>`), `onTabRemoved`, `onWindowClosed` (okno zamknięte przez użytkownika: tylko odznaka), `onUnlockRequest`; publiczne `onX` kolejkują pracę (`serial`), prywatne `handleX` ją wykonują; okno i odznakę obsługuje przez `SavePrompt` (`PromptWindows`); każde usunięcie poza zapisem i zamknięciem karty zamyka okno i zdejmuje odznakę |
 | `src/save/registration.ts` | `syncSaveWatch`: rejestracja skryptu `save-watch` zgodna z uprawnieniem `https://*/*` (wywołania po kolei); `disableSavePrompt` |
 | `src/save/messages.ts`, `prompt-view.ts`, `prompt-page.ts`, `src/save-prompt.ts` | typy wiadomości (`save-candidate`, `save-pending`, `save-info`, `save-preview` (decyzja dla wpisanego loginu i hasła), `save-answer` (z `draft {name, username, password}`), `save-unlock`); `promptView`: podgląd z edycją (Nazwa, Login, Hasło; przy zmianie hasła uwaga o „Poprzednie hasło”), wspólny dla okna (`save-prompt.html`) i okienka; `startPromptPage`: strona okna (brak kandydata → zamyka okno, sejf zablokowany po załadowaniu → „Odblokuj i zapisz”) |
-| `src/save/prompt-window.ts` | `PromptWindows`: okno pytania (`chrome.windows.create`, `type: "popup"`, 380 × 420 przy prawym górnym rogu okna karty), odznaka „?” (`chrome.action.setBadgeText` dla karty), mapa karta → okno w `storage.session`, `show`/`hide`/`closeWindow`/`badge`/`closedByUser` |
+| `src/save/prompt-window.ts` | `PromptWindows`: okno pytania (`chrome.windows.create`, `type: "popup"`, 380 × 420 przy prawym górnym rogu okna karty), odznaka „?” (`chrome.action.setBadgeText` dla karty), mapa karta → okno w `storage.session`, `show`/`hide`/`closeWindow`/`id_card`/`closedByUser` |
 | `src/views/save-settings.ts`, `save-question.ts` | „Zapis haseł” (przełącznik `onToggle`, lista „Nigdy” `neverHosts`) i pytanie w okienku po odblokowaniu (`showUnlocked` w `locked.ts` pyta tło o kandydata karty) |
 | `src/page-mode.ts`, `src/open-in-tab.ts` | tryby strony, przycisk „Otwórz w karcie ↗” (`OpenTabApi`, `chromeOpenTabApi`) |
 | `src/ui/dom.ts` | pomocniki DOM: `h`, `show`, `form`, `passwordField` i `secretField` (pole wrażliwe: „Pokaż/Ukryj”, „Kopiuj”; oba na wspólnym `visibilityToggle`), `pinInput({ autocomplete?, long? })`, `confirmButton`, `confirmBox`, `busy` |
@@ -916,7 +916,7 @@ a cały font Material Symbols to kilka MB. Kilkanaście ścieżek w kodzie waży
 
 | Miejsce | Plik | Ikona |
 |---|---|---|
-| Zakładki i wiersze listy: Loginy, Kontakty, Karty, Notatki, Dokumenty | `entry-types.ts` (`TYPE_INFO.icon: IconName`), `views/list.ts` | `key`, `person`, `credit_card`, `sticky_note_2`, `badge` |
+| Zakładki i wiersze listy: Loginy, Kontakty, Karty, Notatki, Dokumenty | `entry-types.ts` (`TYPE_INFO.icon: IconName`), `views/list.ts` | `key`, `person`, `credit_card`, `sticky_note_2`, `id_card` |
 | Przyciski pod listą | `views/list.ts` (`actionButton(iconName, …)`) | `sync`, `pin`, `save`, `mobile`, `folder`, `lock` |
 | Załączniki przy nazwie wpisu (dawne „📎 N”) | `views/list.ts` (`openButton`) | `attach_file` + liczba |
 | „Otwórz w karcie” (dawne „↗”) | `ui/page.ts` | `open_in_new` |
