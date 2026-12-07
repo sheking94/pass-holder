@@ -295,6 +295,19 @@ widok)` (`ui/page.ts`) pokazuje widok od razu w karcie albo otwiera kartę i zam
 uprawnienia `tabs` (Chrome 116+), `chrome.tabs.update` + `chrome.windows.update` przełączają, a
 `chrome.tabs.create` otwiera nową.
 
+## Klawiatura w formularzach wtyczki: Tab i Enter
+
+- **Tab** przechodzi tylko między polami (tekst, hasło, lista wyboru, pole wyboru, suwak generatora). Przyciski przy
+  polach i w środku formularza są pomijane: Pokaż/Ukryj, Kopiuj, Generuj, Usuń przy wierszu, „+ Dodaj adres/pole/
+  aplikację/plik”, Pobierz/Usuń przy załączniku, Zamknij (×) w oknie pytania o zapis. Działają myszą jak dotąd.
+- Po ostatnim polu Tab trafia na przyciski formularza (Zapisz, Anuluj, Usuń, Odblokuj…), więc formularz da się
+  zatwierdzić albo porzucić samą klawiaturą.
+- **Enter** w polu zatwierdza cały formularz: zapisuje wpis, odblokowuje sejf (hasło lub PIN), paruje, włącza PIN,
+  zapisuje adresy telefonu, pobiera plik eksportu, zapisuje login w oknie pytania o zapis.
+- Wyjątek: w polu Notatka/Treść Enter to nowa linia.
+- Enter nic nie robi, gdy przycisk zatwierdzenia jest nieaktywny (np. „Zapisz” w pytaniu o zapis przy pustym haśle)
+  albo trwa zapis (przyciski wyłączone), więc nie zapisze dwa razy.
+
 ## Wygląd na dużych monitorach (wersja 3.1)
 
 - **Okienko wtyczki** jest większe: 460 px szerokości, tekst 15 px.

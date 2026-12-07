@@ -969,3 +969,45 @@ i wywołać `icon("<nazwa>")`.
 **Testy.** `test/ui/icons.test.ts`: SVG z `aria-hidden` i `viewBox`, `fill: currentColor` w CSS, brak emoji
 (`\p{Extended_Pictographic}`) w `extension/src/`. `list-view.test.ts` i `attachments.test.ts` sprawdzają `data-icon`
 zakładek, wierszy, przycisków i spinacza. Test ręczny T39.
+
+## Tab i Enter w formularzach wtyczki
+
+Cel: Tab skacze między polami, Enter zatwierdza formularz (wcześniej Tab z pola hasła trafiał na „Pokaż”, a Enter
+odkrywał hasło; formularz wpisu nie był `<form>`, więc Enter nic nie robił).
+
+**`helperButton(props, ...dzieci)`** (`extension/src/ui/dom.ts`) tworzy przycisk pomocniczy: `type="button"` (Enter
+w polu go nie kliknie) i `tabindex="-1"` (Tab go pomija). Używają go:
+
+| Przycisk | Plik |
+|---|---|
+| Pokaż/Ukryj (`visibilityToggle`, więc `passwordField` i `secretField`), Kopiuj | `ui/dom.ts` |
+| Usuń przy wierszu, „+ Dodaj …” | `ui/list-editor.ts` |
+| „+ Dodaj adres” | `ui/phone-url-fields.ts` |
+| Generuj | `views/forms/generator.ts` |
+| Pobierz/Usuń załącznika, „+ Dodaj plik” | `views/forms/attachments.ts` |
+| Zamknij (×) | `save/prompt-view.ts` |
+
+**Enter = zatwierdzenie** to wbudowane zachowanie przeglądarki (*implicit submission*): Enter w polu formularza
+klika jego pierwszy przycisk `type="submit"`, chyba że jest wyłączony. Dlatego:
+
+- Formularz wpisu (`views/edit.ts`) jest teraz w `form(onSubmit, …)`; „Zapisz” to `type="submit"`, „Anuluj” i „Usuń”
+  (`confirmButton`) to `type="button"`. Część widoku w karcie (prawy panel) bez zmian.
+- Eksport (`views/transfer.ts`): pola eksportu w `form(exportFile, …)`, „Pobierz plik” to `type="submit"`.
+- Pytanie o zapis (`save/prompt-view.ts`, wersja z otwartym sejfem): kontener to `<form class="save-prompt">`,
+  „Zapisz” dostaje `type="submit"`, a `onsubmit` tylko blokuje przeładowanie; zapis robi dotychczasowy `onclick`
+  (przeglądarka klika przycisk). Wyłączony „Zapisz” blokuje też Enter.
+- Blokada, PIN, parowanie, adresy telefonu, włączanie PIN-u już były `form(…)`; zmienia się w nich tylko Tab
+  (Pokaż/Ukryj).
+- `<textarea>` nie uczestniczy w *implicit submission* – Enter to nowa linia.
+- Podwójny Enter: `busy()` wyłącza przyciski, a wyłączony przycisk submit blokuje kolejne zatwierdzenie.
+
+**Założenia (moje).** Przyciski zatwierdzenia/anulowania zostają w kolejności Tab (po ostatnim polu). Przyciski
+pomocnicze są osiągalne myszą i czytnikiem ekranu (zachowują `title`/`aria-label`), ale nie samym Tabem – świadomy
+kompromis dla wygody wpisywania. Ekranów bez pól tekstowych (lista, Zapis haseł) zmiana nie dotyczy. Okienka
+potwierdzeń (`confirmBox`) zostają w kolejności Tab.
+
+**Testy.** `extension/test/ui/keyboard.test.ts`: w formularzu wpisu Tab osiąga tylko pola oraz Zapisz i Anuluj;
+Enter (emulowany jak w przeglądarce, bo happy-dom nie ma *implicit submission*: klik pierwszego niewyłączonego
+`submit`) zapisuje wpis, odblokowuje sejf i zapisuje login w pytaniu o zapis; przy pustym haśle w pytaniu o zapis
+Enter nic nie wysyła. Test ręczny T42.
+

@@ -51,6 +51,16 @@ export async function busy(status: HTMLElement, message: string, action: () => P
   }
 }
 
+/**
+ * A helper button of a form (Pokaż/Ukryj, Kopiuj, Generuj, Usuń, + Dodaj…): type "button", so Enter in a field
+ * does not click it, and out of the Tab order, so Tab moves from field to field. It still works with the mouse
+ * and keeps its title/aria-label for screen readers. The form's own buttons (Zapisz, Anuluj…) stay in the Tab
+ * order, after the last field.
+ */
+export function helperButton(props: Partial<Record<string, unknown>>, ...children: Child[]) {
+  return h("button", { ...props, type: "button", tabindex: "-1" }, ...children);
+}
+
 /** An input that fills the row, followed by its buttons. */
 function fieldRow(input: HTMLInputElement, ...buttons: HTMLElement[]): HTMLElement {
   return h("div", { class: "row" }, h("div", { class: "grow" }, input), ...buttons);
@@ -58,7 +68,7 @@ function fieldRow(input: HTMLInputElement, ...buttons: HTMLElement[]): HTMLEleme
 
 /** „Pokaż/Ukryj” for an input; while isSecret() is false the input stays plain text. */
 function visibilityToggle(input: HTMLInputElement, title: string, isSecret: () => boolean) {
-  const toggle = h("button", { type: "button", title });
+  const toggle = helperButton({ title });
   const setVisible = (visible: boolean) => {
     input.type = visible || !isSecret() ? "text" : "password";
     toggle.textContent = visible ? "Ukryj" : "Pokaż";
@@ -88,10 +98,8 @@ export function secretField(
 ) {
   let secret = true;
   const { toggle, setVisible } = visibilityToggle(input, `Pokaż lub ukryj: ${what}`, () => secret);
-  const copy = h(
-    "button",
+  const copy = helperButton(
     {
-      type: "button",
       title: `Kopiuj: ${what}`,
       onclick: () => {
         if (input.value === "") return setStatus(status, "Pole jest puste");
@@ -130,8 +138,8 @@ export function pinInput(options: { autocomplete?: string; maxLength?: number } 
 }
 
 /**
- * A form whose submit button (and Enter in any of its inputs) runs onSubmit.
- * Other buttons inside must have type "button", or Enter would click them too.
+ * A form whose submit button (and Enter in any of its inputs, except a textarea, where Enter is a new line)
+ * runs onSubmit. Other buttons inside must have type "button" (helperButton), or Enter would click them too.
  */
 export function form(onSubmit: () => void, ...children: Child[]) {
   return h(

@@ -56,7 +56,7 @@ katalogu pakietu.
 | Pakiet | Pliki | Testy | Uwagi |
 |---|---|---|---|
 | `core` | 40 | 690 | w tym `core/test/p2p/`, `core/test/files/`, `core/test/autofill/` i `core/test/save/` |
-| `extension` | 39 | 436 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
+| `extension` | 40 | 441 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
 | `android/core` | 50 | 818 | 5 pomijane bez `PASSHOLDER_INTEROP_TEST=1`; w tym `autofill/` (wektory `core/test-vectors/autofill/`) i `save/` (wektory `core/test-vectors/save/`) |
 | `android/app` | 39 | 222 | Robolectric, zrzuty ekranów; w tym `autofill/`, ekrany autouzupełniania, zapis po odblokowaniu i załączniki (16 klas, po jednym teście), eksport i import ZIP (`TransferZip*`) |
 
@@ -150,6 +150,7 @@ nie parametry funkcji produkcyjnych.
 | `save/*.test.ts`, `ui/save-*.test.ts` | pytanie o zapis: odczyt formularza (hasło, login, podpis; formularz kontaktowy z hasłem, samo „nowe hasło”), `startSaveWatch` (submit, Enter, klik, bez `<form>`, obcy origin, zdarzenia nie od użytkownika pomijane, nic nie trafia do DOM strony), `SaveCandidates` (`save-preview`, `draft`, adres z `sender.url`, „Nigdy”, 2 min, zamknięcie karty, zły formularz zamyka okno, okno zamknięte przez użytkownika zostawia odznakę, `save-unlock` tylko ze stron wtyczki, ten sam login zgłoszony kilka razy, `save-hide` po wygaśnięciu, „Poprzednie hasło” po aktualizacji), `PromptWindows` (`prompt-window.test.ts`: jedno okno na kartę, przełączenie na nowszego kandydata, odznaka, zamknięcie przez użytkownika), logowanie SPA od skryptu do tła (`flow.test.ts`), `syncSaveWatch` (też wywołania naraz), `promptView` (edycja, podgląd decyzji, Zapisz nieaktywny, uwaga o „Poprzednie hasło”), strona okna (`startPromptPage`: brak kandydata zamyka okno, blokada po załadowaniu, `save-unlock`), `save-watch.ts` po przeładowaniu wtyczki, widoki „Zapis haseł” i pytanie w okienku |
 | `ui/icons.test.ts` | ikony Material Symbols: `icon()` daje SVG z `viewBox`, `aria-hidden` i `data-icon`; `popup.css` maluje je `currentColor`; w `extension/src/` nie ma emoji (`\p{Extended_Pictographic}`) |
 | `ui/theme-css.test.ts` | `popup.css`: `select`, `option` i `optgroup` mają tło i tekst motywu (`var(--bg)`, `var(--fg)`), więc otwarta lista w ciemnym motywie nie jest biała |
+| `ui/keyboard.test.ts` | Tab pomija przyciski pomocnicze (formularz wpisu, blokada, pytanie o zapis), Enter w polu zatwierdza formularz, wyłączony „Zapisz” blokuje Enter |
 | `ui/widgets.test.ts` | `secretField` (zakrycie, „Pokaż”, kopia czyści schowek, puste pole się nie kopiuje), `listEditor`, przyciski kopiowania w wierszu |
 
 Testy wtyczki używają `extension/test/fake-phone.ts`: parowanie z prawdziwym CPace przed referencyjnym
@@ -572,6 +573,16 @@ dalej ekran PIN-u (nie hasła). (2) **Ekran PIN:** brak pola „Pamiętaj PIN po
 (pole i tak nie przyjmie 9. znaku); `ab#1` → włączony. (3) **Restart:** Zablokuj → zamknij Chrome całkowicie → otwórz
 okienko → ekran PIN-u, `ab#1` otwiera. (4) **Same cyfry:** ustaw `12345678`, Zablokuj, odblokuj. (5) **Limit:** 5 złych
 PIN-ów → PIN wyłączony, ekran hasła głównego. Zapisz wynik i wersję Chrome.
+
+**T42. Tab i Enter w formularzach (wtyczka).** Wtyczka z nowego `extension\dist` („Załaduj ponownie”).
+(1) **Wpis:** „+ Dodaj” login, wpisz nazwę, Tab → Login, Tab → Hasło, wpisz hasło, Tab → TOTP (nie „Pokaż”/„Kopiuj”);
+hasło dalej zakryte. Tab przez generator trafia tylko na suwak i pola wyboru. Enter w polu Hasło → „Zapisano lokalnie…”.
+(2) **Notatka:** w polu Notatka Enter robi nową linię, nie zapisuje. (3) **Po ostatnim polu** Tab trafia na Zapisz,
+Anuluj (i Usuń przy istniejącym wpisie); Spacja/Enter na nich działa. (4) **Blokada:** hasło główne + Enter odblokowuje;
+Tab z pola przechodzi na „Odblokuj”, nie na „Pokaż”. To samo z PIN-em. (5) **Pytanie o zapis:** zaloguj się nowym
+loginem, w oknie pytania Enter w polu Login → „Zapisano”; przy pustym haśle Enter nic nie robi. (6) **Eksport:** zaznacz
+„Rozumiem…”, hasło główne + Enter → pobiera plik. (7) Myszą Pokaż/Kopiuj/Generuj/+ Dodaj działają jak przedtem.
+Zapisz wynik i wersję Chrome.
 
 ## Formatowanie i lint (przegląd czystości V3, CN1)
 

@@ -1,6 +1,6 @@
 import type { p2p } from "@passholder/core";
 import { TYPE_INFO, emptyContent, tidyContent, validateContent } from "../entry-types.ts";
-import { busy, confirmButton, h, show, statusLine, type Child } from "../ui/dom.ts";
+import { busy, confirmButton, form, h, show, statusLine, type Child } from "../ui/dom.ts";
 import { MODE, openEditTab, openInTabButton } from "../ui/page.ts";
 import { store } from "../ui/state.ts";
 import { attachmentsEditor } from "./forms/attachments.ts";
@@ -111,7 +111,7 @@ export async function editView(type: p2p.EntryType, id?: string): Promise<void> 
       leaveForm(type, SAVED, savedId);
     });
 
-  const remove = confirmButton("Usuń", { class: "danger" }, () => {
+  const remove = confirmButton("Usuń", { type: "button", class: "danger" }, () => {
     void busy(status, "Usuwam…", async () => {
       if (editedId === undefined) return;
       await store.delete(editedId);
@@ -120,22 +120,26 @@ export async function editView(type: p2p.EntryType, id?: string): Promise<void> 
   });
 
   // In the tab workspace the form goes to the right pane, next to the list; otherwise it is the whole page.
+  // A <form>: Enter in any field (not in the note, where it is a new line) saves, like „Zapisz”.
   (hasDetailPane() ? (...nodes: Child[]) => showDetail(editedId, ...nodes) : show)(
     openInTabButton(),
     h("h1", {}, original ? TYPE_INFO[type].editTitle : TYPE_INFO[type].newTitle),
-    h("label", {}, "Nazwa"),
-    parts.name,
-    ...parts.section.nodes,
-    h("label", {}, type === "note" ? "Treść" : "Notatka"),
-    note,
-    parts.files.node,
-    parts.custom.node,
-    h(
-      "div",
-      { class: "actions" },
-      h("button", { class: "primary", onclick: save }, "Zapisz"),
-      h("button", { onclick: () => leaveForm(type) }, "Anuluj"),
-      original && remove,
+    form(
+      () => void save(),
+      h("label", {}, "Nazwa"),
+      parts.name,
+      ...parts.section.nodes,
+      h("label", {}, type === "note" ? "Treść" : "Notatka"),
+      note,
+      parts.files.node,
+      parts.custom.node,
+      h(
+        "div",
+        { class: "actions" },
+        h("button", { type: "submit", class: "primary" }, "Zapisz"),
+        h("button", { type: "button", onclick: () => leaveForm(type) }, "Anuluj"),
+        original && remove,
+      ),
     ),
     status,
   );

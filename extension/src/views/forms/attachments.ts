@@ -7,7 +7,7 @@ import { PassHolderError } from "@passholder/core";
 import * as files from "@passholder/core/files";
 import { FILE_CORRUPTED } from "../../error-messages.ts";
 import { formatSize } from "../../files/format-size.ts";
-import { busy, confirmBox, h, setStatus } from "../../ui/dom.ts";
+import { busy, confirmBox, h, helperButton, setStatus } from "../../ui/dom.ts";
 import { downloadFile } from "../../ui/download.ts";
 import { IN_TAB } from "../../ui/page.ts";
 import { store } from "../../ui/state.ts";
@@ -69,21 +69,15 @@ class AttachmentsForm {
         h("span", { class: "name", title: a.name }, a.name),
         h("span", { class: "user" }, formatSize(a.size), item.note && ` · ${item.note}`),
       ),
-      h(
-        "button",
+      helperButton(
         {
-          type: "button",
           title: `Pobierz: ${a.name}`,
           disabled: !item.ready,
           onclick: () => this.askDownload(item),
         },
         "Pobierz",
       ),
-      h(
-        "button",
-        { type: "button", title: `Usuń: ${a.name}`, onclick: () => this.remove(item) },
-        "Usuń",
-      ),
+      helperButton({ title: `Usuń: ${a.name}`, onclick: () => this.remove(item) }, "Usuń"),
     );
   }
 
@@ -143,7 +137,7 @@ class AttachmentsForm {
         this.asking = undefined;
         this.dialog.replaceChildren(confirmBox(TAB_WARNING, "Otwórz w karcie", openInTab));
       };
-      return [h("button", { type: "button", class: "small", onclick: offerTab }, "+ Dodaj plik")];
+      return [helperButton({ class: "small", onclick: offerTab }, "+ Dodaj plik")];
     }
     const input = h("input", { type: "file", hidden: true });
     input.addEventListener("change", () => {
@@ -152,10 +146,7 @@ class AttachmentsForm {
       input.value = "";
       if (file) void this.add(file);
     });
-    return [
-      input,
-      h("button", { type: "button", class: "small", onclick: () => input.click() }, "+ Dodaj plik"),
-    ];
+    return [input, helperButton({ class: "small", onclick: () => input.click() }, "+ Dodaj plik")];
   }
 
   read(): { attachments: files.Attachment[]; added: files.EncryptedFile[] } {

@@ -1,6 +1,6 @@
 import { errorMessage } from "../error-messages.ts";
 import { normalizePhoneUrls, PHONE_PORT } from "../phone-urls.ts";
-import { busy, h, setStatus } from "./dom.ts";
+import { busy, h, helperButton, setStatus } from "./dom.ts";
 
 const URL_EXAMPLE = `http://192.168.1.5:${PHONE_PORT}`;
 const SECOND_URL_EXAMPLE = `http://100.64.0.7:${PHONE_PORT}`;
@@ -42,11 +42,7 @@ export function phoneUrlFields(current: readonly string[] = []) {
     fields: [
       h("label", {}, "Adresy telefonu (z ekranu Synchronizacja w aplikacji)"),
       box,
-      h(
-        "button",
-        { type: "button", class: "small", onclick: () => add().focus() },
-        "+ Dodaj adres",
-      ),
+      helperButton({ class: "small", onclick: () => add().focus() }, "+ Dodaj adres"),
     ],
     /** All typed addresses and the host permission patterns they need, or an error message. */
     read(): { urls: string[]; origins: string[] } | string {
