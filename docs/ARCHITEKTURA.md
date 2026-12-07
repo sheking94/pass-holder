@@ -96,7 +96,7 @@ osobno przez `fake-indexeddb`). Treść jawna nigdy nie jest zapisywana: odszyfr
 | `src/save/candidates.ts` | `SaveCandidates` w service workerze: kandydat w `chrome.storage.session` (`saveCandidates`), lista „Nigdy” w `chrome.storage.local`; `onCandidate` (ten sam login z tej samej karty zachowuje id), `onPending`, `onInfo`, `onPreview`, `onAnswer`, `onAlarm` (alarm 2 min `save-expire:<karta>`), `onTabRemoved`, `onWindowClosed` (okno zamknięte przez użytkownika: tylko odznaka), `onUnlockRequest`; publiczne `onX` kolejkują pracę (`serial`), prywatne `handleX` ją wykonują; okno i odznakę obsługuje przez `SavePrompt` (`PromptWindows`); każde usunięcie poza zapisem i zamknięciem karty zamyka okno i zdejmuje odznakę |
 | `src/save/registration.ts` | `syncSaveWatch`: rejestracja skryptu `save-watch` zgodna z uprawnieniem `https://*/*` (wywołania po kolei); `disableSavePrompt` |
 | `src/save/messages.ts`, `prompt-view.ts`, `prompt-page.ts`, `src/save-prompt.ts` | typy wiadomości (`save-candidate`, `save-pending`, `save-info`, `save-preview` (decyzja dla wpisanego loginu i hasła), `save-answer` (z `draft {name, username, password}`), `save-unlock`); `promptView`: podgląd z edycją (Nazwa, Login, Hasło; przy zmianie hasła uwaga o „Poprzednie hasło”), wspólny dla okna (`save-prompt.html`) i okienka; `startPromptPage`: strona okna (brak kandydata → zamyka okno, sejf zablokowany po załadowaniu → „Odblokuj i zapisz”) |
-| `src/save/prompt-window.ts` | `PromptWindows`: okno pytania (`chrome.windows.create`, `type: "popup"`, 380 × 420 przy prawym górnym rogu okna karty), odznaka „?” (`chrome.action.setBadgeText` dla karty), mapa karta → okno w `storage.session`, `show`/`hide`/`closeWindow`/`badge`/`closedByUser` |
+| `src/save/prompt-window.ts` | `PromptWindows`: okno pytania (`chrome.windows.create`, `type: "popup"`, 380 × 420 przy prawym górnym rogu okna karty), odznaka „?” (`chrome.action.setBadgeText` dla karty), mapa karta → okno w `storage.session`, `show`/`hide`/`closeWindow`/`id_card`/`closedByUser` |
 | `src/views/save-settings.ts`, `save-question.ts` | „Zapis haseł” (przełącznik `onToggle`, lista „Nigdy” `neverHosts`) i pytanie w okienku po odblokowaniu (`showUnlocked` w `locked.ts` pyta tło o kandydata karty) |
 | `src/page-mode.ts`, `src/open-in-tab.ts` | tryby strony, przycisk „Otwórz w karcie ↗” (`OpenTabApi`, `chromeOpenTabApi`) |
 | `src/ui/dom.ts` | pomocniki DOM: `h`, `show`, `form`, `passwordField` i `secretField` (pole wrażliwe: „Pokaż/Ukryj”, „Kopiuj”; oba na wspólnym `visibilityToggle`), `pinInput({ autocomplete?, long? })`, `confirmButton`, `confirmBox`, `busy` |
@@ -681,16 +681,16 @@ W karcie bez zmian: lista jest w `.split-list` (`showSplit`), która już przewi
 **Przyciski pod listą jako ikony** (`listActions`, `actionButton`). Sześć przycisków w jednym rzędzie
 (`.list-actions { flex-wrap: nowrap }`), „Zablokuj” odsunięty w prawo (`.lock { margin-left: auto }`):
 
-| Ikona | `aria-label` | `title` (podpowiedź) |
+| Ikona (Material Symbols) | `aria-label` | `title` (podpowiedź) |
 |---|---|---|
-| 🔄 | Synchronizuj | Synchronizuj – z telefonem |
-| 🔢 | PIN | PIN – logowanie PIN-em |
-| 💾 | Zapis | Zapis – pytanie o zapis haseł |
-| 📱 | Adresy telefonu | … – np. w domu i przez Tailscale, parowanie z innym telefonem |
-| 📁 | Plik | … – import i eksport (PassHolder JSON, Bitwarden JSON, NordPass CSV) |
-| 🔒 | Zablokuj | Zablokuj |
+| `sync` | Synchronizuj | Synchronizuj – z telefonem |
+| `pin` | PIN | PIN – logowanie PIN-em |
+| `save` | Zapis | Zapis – pytanie o zapis haseł |
+| `mobile` | Adresy telefonu | … – np. w domu i przez Tailscale, parowanie z innym telefonem |
+| `folder` | Plik | … – import i eksport (PassHolder JSON, Bitwarden JSON, NordPass CSV) |
+| `lock` | Zablokuj | Zablokuj |
 
-Ikona jest w `<span aria-hidden="true">`, więc czytnik ekranu czyta samą nazwę z `aria-label`. W testach
+Ikona to `<svg aria-hidden="true">` (zob. „Ikony Material Design” niżej), więc czytnik ekranu czyta samą nazwę z `aria-label`. W testach
 `byText()` (`test/ui/fake-chrome.ts`) znajduje przycisk także po `aria-label`, więc `byText(app, "Synchronizuj")`
 działa bez zmian. Pilnują tego `test/ui/list-view.test.ts` („buttons under the list”) i `test/ui/theme-css.test.ts`
 („popup list height”), a `scripts/screenshots.mjs` dla każdego zrzutu listy w okienku sprawdza wysokość ≤ 600 px i
@@ -928,3 +928,43 @@ Raporty: [archive/PRZEGLAD_CZYSTOSCI_KODU.md](archive/PRZEGLAD_CZYSTOSCI_KODU.md
 [archive/PRZEGLAD_CZYSTOSCI_KODU_V3.md](archive/PRZEGLAD_CZYSTOSCI_KODU_V3.md) (2026-11-16, 47 znalezisk). Wszystkie
 14 grup poprawek V3 (G1–G14) zrobione w PR #58–#71; ich wynik opisują sekcje „Konwencje nazw i kodu”, „Błędy”,
 „Wspólne pomocniki”, „Stałe, limity i teksty” i kolejne „Podział …” wyżej.
+
+## Ikony Material Design (wtyczka)
+
+Od V3.1 wtyczka nie używa emoji jako ikon. Wszystkie ikony to **Material Symbols** (Outlined, grubość 400, licencja
+Apache-2.0, pakiet npm `@material-symbols/svg-400` 0.50.0) wklejone jako ścieżki SVG w `extension/src/ui/icons.ts`.
+
+**Dlaczego SVG w kodzie, a nie font.** Polityka CSP wtyczki MV3 nie pozwala ładować fontów z sieci (Google Fonts),
+a cały font Material Symbols to kilka MB. Kilkanaście ścieżek w kodzie waży kilka KB i nie dodaje zależności.
+
+**Jak to działa.**
+
+- `PATHS` – mapa nazwa → atrybut `d` ścieżki (viewBox `0 -960 960 960`, jak w pakiecie). `IconName` to jej klucze,
+  więc literówka w nazwie ikony to błąd kompilacji.
+- `icon(name)` tworzy `<svg class="ms-icon" data-icon="<nazwa>" aria-hidden="true" focusable="false">` z jedną
+  ścieżką. `aria-hidden` – czytnik ekranu czyta `aria-label`/`title` przycisku albo podpis obok, nie ikonę.
+  `data-icon` służy testom.
+- `popup.css`: `svg.ms-icon { width/height: 1.25em; fill: currentColor }` – ikona ma rozmiar tekstu i jego kolor, więc
+  działa w jasnym i ciemnym motywie oraz przejmuje kolor `--accent` na wciśniętej zakładce.
+
+| Miejsce | Plik | Ikona |
+|---|---|---|
+| Zakładki i wiersze listy: Loginy, Kontakty, Karty, Notatki, Dokumenty | `entry-types.ts` (`TYPE_INFO.icon: IconName`), `views/list.ts` | `key`, `person`, `credit_card`, `sticky_note_2`, `id_card` |
+| Przyciski pod listą | `views/list.ts` (`actionButton(iconName, …)`) | `sync`, `pin`, `save`, `mobile`, `folder`, `lock` |
+| Załączniki przy nazwie wpisu (dawne „📎 N”) | `views/list.ts` (`openButton`) | `attach_file` + liczba |
+| „Otwórz w karcie” (dawne „↗”) | `ui/page.ts` | `open_in_new` |
+| Zamknij w oknie pytania o zapis (dawne „×”) | `save/prompt-view.ts` | `close` |
+| Ikona wtyczki na pasku Chrome i w `chrome://extensions` | `static/icons/icon-{16,32,48,128}.png`, `manifest.json` (`icons`, `action.default_icon`) | `key`, biały na `#2463eb` |
+
+Zostały znaki tekstowe, które nie są ikonami: kropka „•” przy niezsynchronizowanym wpisie i „•••• 1234” przy karcie.
+
+**Ikona paska.** Chrome nie przyjmuje SVG w `action.default_icon`, więc PNG rysuje
+`node extension/scripts/toolbar-icons.mjs` (Playwright; ścieżkę `key` czyta z `icons.ts`). Uruchamiać tylko przy
+zmianie ikony; PNG są w repozytorium.
+
+**Nowa ikona.** Skopiować atrybut `d` z `outlined/<nazwa>.svg` pakietu `@material-symbols/svg-400` do `PATHS`
+i wywołać `icon("<nazwa>")`.
+
+**Testy.** `test/ui/icons.test.ts`: SVG z `aria-hidden` i `viewBox`, `fill: currentColor` w CSS, brak emoji
+(`\p{Extended_Pictographic}`) w `extension/src/`. `list-view.test.ts` i `attachments.test.ts` sprawdzają `data-icon`
+zakładek, wierszy, przycisków i spinacza. Test ręczny T39.
