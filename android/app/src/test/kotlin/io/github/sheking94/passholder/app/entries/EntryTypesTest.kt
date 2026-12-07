@@ -1,5 +1,6 @@
 package io.github.sheking94.passholder.app.entries
 
+import io.github.sheking94.passholder.app.R
 import io.github.sheking94.passholder.core.p2p.CardFields
 import io.github.sheking94.passholder.core.p2p.ContactFields
 import io.github.sheking94.passholder.core.p2p.CustomField
@@ -48,11 +49,20 @@ class EntryTypesTest {
             listOf(EntryType.LOGIN, EntryType.CONTACT, EntryType.CARD, EntryType.NOTE, EntryType.DOCUMENT),
             EntryType.entries,
         )
-        assertEquals("🔑", EntryType.LOGIN.icon)
-        assertEquals("👤", EntryType.CONTACT.icon)
-        assertEquals("💳", EntryType.CARD.icon)
-        assertEquals("📝", EntryType.NOTE.icon)
-        assertEquals("🪪", EntryType.DOCUMENT.icon)
+        assertEquals(
+            listOf(R.drawable.ic_key, R.drawable.ic_person, R.drawable.ic_credit_card, R.drawable.ic_sticky_note_2, R.drawable.ic_id_card),
+            EntryType.entries.map { it.icon },
+        )
+        assertEquals(
+            listOf(
+                R.drawable.ic_key_filled,
+                R.drawable.ic_person_filled,
+                R.drawable.ic_credit_card_filled,
+                R.drawable.ic_sticky_note_2_filled,
+                R.drawable.ic_id_card_filled,
+            ),
+            EntryType.entries.map { it.selectedIcon },
+        )
         assertEquals(listOf("Loginy", "Kontakty", "Karty", "Notatki", "Dokumenty"), EntryType.entries.map { it.tab })
         assertEquals(
             listOf("Nowy login", "Nowy kontakt", "Nowa karta", "Nowa notatka", "Nowy dokument"),

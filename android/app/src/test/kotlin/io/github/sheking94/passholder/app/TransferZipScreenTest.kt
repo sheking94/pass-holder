@@ -58,7 +58,8 @@ class TransferZipScreenTest : ScreenTestBase() {
             Encoding.toBase64(ByteArray(32)),
         )
         putEntry(EntryContent("bank.pl", "", LoginFields("jan.kowalski", "s3cret-haslo"), emptyList(), listOf(stored, waiting)))
-        waitFor("bank.pl 📎 2")
+        waitFor("bank.pl")
+        waitForDescription("Pliki: 2")
         val vm = viewModel()
 
         menu("Import i eksport")

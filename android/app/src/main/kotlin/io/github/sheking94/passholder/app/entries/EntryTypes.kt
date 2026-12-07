@@ -1,5 +1,7 @@
 package io.github.sheking94.passholder.app.entries
 
+import androidx.annotation.DrawableRes
+import io.github.sheking94.passholder.app.R
 import io.github.sheking94.passholder.core.FieldFormats
 import io.github.sheking94.passholder.core.p2p.CardFields
 import io.github.sheking94.passholder.core.p2p.ContactFields
@@ -11,13 +13,22 @@ import io.github.sheking94.passholder.core.p2p.LoginFields
 import io.github.sheking94.passholder.core.p2p.NoteFields
 import io.github.sheking94.passholder.core.transfer.DOCUMENT_KIND_NAMES
 
-/** Entry types in tab order (logins first). Mirrors the browser extension's entry-types.ts. */
-enum class EntryType(val icon: String, val tab: String, val newTitle: String, val editTitle: String) {
-    LOGIN("🔑", "Loginy", "Nowy login", "Edytuj login"),
-    CONTACT("👤", "Kontakty", "Nowy kontakt", "Edytuj kontakt"),
-    CARD("💳", "Karty", "Nowa karta", "Edytuj kartę"),
-    NOTE("📝", "Notatki", "Nowa notatka", "Edytuj notatkę"),
-    DOCUMENT("🪪", "Dokumenty", "Nowy dokument", "Edytuj dokument"),
+/**
+ * Entry types in tab order (logins first). Mirrors the browser extension's entry-types.ts. [icon] and
+ * [selectedIcon] are Material Symbols (outlined, and filled for the selected tab), see res/drawable/ic_*.xml.
+ */
+enum class EntryType(
+    @param:DrawableRes val icon: Int,
+    @param:DrawableRes val selectedIcon: Int,
+    val tab: String,
+    val newTitle: String,
+    val editTitle: String,
+) {
+    LOGIN(R.drawable.ic_key, R.drawable.ic_key_filled, "Loginy", "Nowy login", "Edytuj login"),
+    CONTACT(R.drawable.ic_person, R.drawable.ic_person_filled, "Kontakty", "Nowy kontakt", "Edytuj kontakt"),
+    CARD(R.drawable.ic_credit_card, R.drawable.ic_credit_card_filled, "Karty", "Nowa karta", "Edytuj kartę"),
+    NOTE(R.drawable.ic_sticky_note_2, R.drawable.ic_sticky_note_2_filled, "Notatki", "Nowa notatka", "Edytuj notatkę"),
+    DOCUMENT(R.drawable.ic_id_card, R.drawable.ic_id_card_filled, "Dokumenty", "Nowy dokument", "Edytuj dokument"),
     ;
 
     companion object {

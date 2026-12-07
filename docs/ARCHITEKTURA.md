@@ -549,6 +549,39 @@ praca startuje od nowa jak wcześniej. Błąd z korutyny zamkniętego (obrócone
 
 Test ręczny: T33 w `docs/TESTY.md`.
 
+## Ikony Material i kolory dynamiczne (Android)
+
+Prośba właściciela 2026-12-07: wszystkie ikony Androida jako Material Design, paleta kolorów z systemu.
+
+**Ikony.** Material Symbols Outlined (Google, licencja Apache 2.0) skopiowane jako wektory XML do
+`android/app/src/main/res/drawable/ic_*.xml` (z `github.com/google/material-design-icons`, `symbols/android/…`,
+24 px). Bez zależności `material-icons-extended` (duża, zamrożona; Google zaleca Material Symbols jako zasoby).
+Compose rysuje je przez `Icon(painterResource(R.drawable.ic_…), …)`, kolor nadaje `Icon` (tint), więc ikona
+dopasowuje się do motywu.
+
+| Miejsce | Było | Jest |
+|---|---|---|
+| Typy wpisów (`EntryType.icon` / `selectedIcon`) | emoji 🔑 👤 💳 📝 🪪 | `ic_key`, `ic_person`, `ic_credit_card`, `ic_sticky_note_2`, `ic_id_card` + wersje `_filled` |
+| Dolny pasek (`ListScreen.TypeTabs`) | emoji w `Text` | wypełniona ikona dla wybranej zakładki, obrysowa dla reszty (zwyczaj Material 3) |
+| Wiersz listy i „Szukaj w PassHolder” | emoji | `EntryTypeIcon(type)` w `ui/Common.kt`, kolor `primary` |
+| Menu „Więcej” (`VaultTopBar`) | znak „⋮” | `ic_more_vert`, `contentDescription = "Więcej"` |
+| Pliki wpisu (`ListScreen.AttachmentCount`) | „nazwa 📎 N” w jednym tekście | nazwa osobno, potem `ic_attach_file` + liczba; semantyka „Pliki: N” |
+| Ikona aplikacji (`ic_launcher_foreground`) | własna kłódka | Material Symbol „lock” (wypełniony) w strefie 48 z 108; tło granatowe, warstwa `monochrome` = ta sama (ikony tematyczne Androida 13+) |
+
+`EntryType.icon` to teraz `@DrawableRes Int` zamiast `String`. Testy: `EntryTypesTest` sprawdza zasoby, testy
+ekranów szukają plików po opisie (`waitForDescription("Pliki: 2")` w `ScreenTests.kt`).
+
+**Kolory.** `PassHolderTheme` (`ui/Common.kt`) wybiera schemat w `passHolderColors(dark)`:
+
+- Android 12+ (`Build.VERSION_CODES.S`): `dynamicLightColorScheme(context)` / `dynamicDarkColorScheme(context)` –
+  kolory systemu (Material You, z tapety), zmieniają się razem z tapetą.
+- Android 8–11: dotychczasowy schemat (`lightColorScheme(primary = Navy)`, ciemny `primary = #9CC3F0`).
+- Jasny/ciemny zawsze według systemu (`isSystemInDarkTheme()`).
+
+Testy `ThemeColorsTest.kt`: `DynamicThemeColorsTest` (SDK 35: `primary` = `dynamicLightColorScheme`) i
+`FallbackThemeColorsTest` (SDK 30: `primary` = granat). Okna systemowe autouzupełniania (`autofill_item.xml`,
+`RemoteViews`) zostają bez ikon i w stylu systemu. Test ręczny T40.
+
 ## Widoki wtyczki
 
 Ustalone w grupie G11 przeglądu czystości kodu V3 (CK6, CW10, CW13, CS11, CS14 część wtyczki). Zachowanie i

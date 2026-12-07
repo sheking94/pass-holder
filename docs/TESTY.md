@@ -555,6 +555,15 @@ telefonu, folderu i kłódki – podpowiedzi po najechaniu jak w T38. Nigdzie ni
 wpis z plikiem ma przy nazwie spinacz i liczbę. (5) „Otwórz w karcie” ma ikonę strzałki z okienkiem; okno pytania o
 zapis ma „X” zamknięcia, które działa jak „Nie teraz”. Zapisz wynik i wersję Chrome.
 
+**T40. Ikony Material i kolory z systemu (V3.1, Android).** Zainstaluj nową wersję (`.\gradlew.bat :app:installDebug`).
+(1) **Ikona aplikacji:** w szufladzie aplikacji PassHolder ma białą kłódkę Material na granatowym tle; przy
+włączonych ikonach tematycznych (Android 13+) kłódka w kolorach systemu. (2) **Kolory:** na Androidzie 12+ przyciski,
+zaznaczona zakładka i ikony wpisów mają kolor z tapety; zmień tapetę (albo styl kolorów w ustawieniach tapety) i
+wróć do PassHolder → kolory się zmieniły. Przełącz tryb ciemny → aplikacja ciemna. (3) **Ikony:** dolny pasek –
+klucz, osoba, karta, notatka, dowód; wybrana zakładka ma ikonę wypełnioną. Wiersze listy mają te same ikony, menu
+„Więcej” to trzy kropki Material. (4) **Pliki:** wpis z plikami ma przy nazwie spinacz i liczbę. (5) **Autouzupełnianie:**
+„Szukaj w PassHolder” → wiersze z ikonami Material. Zapisz wynik, model telefonu i wersję Androida.
+
 ## Formatowanie i lint (przegląd czystości V3, CN1)
 
 CI (`.github/workflows/ci.yml`) odrzuca zmianę, gdy któreś z tych sprawdzeń nie przechodzi.

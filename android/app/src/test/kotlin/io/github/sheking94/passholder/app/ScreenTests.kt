@@ -3,6 +3,7 @@ package io.github.sheking94.passholder.app
 import android.content.ClipboardManager
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -152,6 +153,11 @@ abstract class ScreenTestBase {
     }
 
     protected fun gone(text: String) = compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty()
+
+    /** Waits for a node read out as [description], such as an icon's "Pliki: 2". */
+    protected fun waitForDescription(description: String) {
+        compose.waitUntil(30_000) { compose.onAllNodes(hasContentDescription(description)).fetchSemanticsNodes().isNotEmpty() }
+    }
 
     /** "Nowy sejf" on the start screen, up to the empty list. */
     protected fun createVault() {

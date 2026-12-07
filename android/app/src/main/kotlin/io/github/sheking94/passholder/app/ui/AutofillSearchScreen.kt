@@ -94,7 +94,7 @@ private fun SearchEntryRow(
     val content = row.entry.content
     Column(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(EntryType.of(content.fields).icon, style = MaterialTheme.typography.titleLarge)
+            EntryTypeIcon(EntryType.of(content.fields))
             Column(Modifier.weight(1f)) {
                 Text(content.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(entrySummary(content), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
