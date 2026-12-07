@@ -648,16 +648,16 @@ W karcie bez zmian: lista jest w `.split-list` (`showSplit`), która już przewi
 **Przyciski pod listą jako ikony** (`listActions`, `actionButton`). Sześć przycisków w jednym rzędzie
 (`.list-actions { flex-wrap: nowrap }`), „Zablokuj” odsunięty w prawo (`.lock { margin-left: auto }`):
 
-| Ikona | `aria-label` | `title` (podpowiedź) |
+| Ikona (Material Symbols) | `aria-label` | `title` (podpowiedź) |
 |---|---|---|
-| 🔄 | Synchronizuj | Synchronizuj – z telefonem |
-| 🔢 | PIN | PIN – logowanie PIN-em |
-| 💾 | Zapis | Zapis – pytanie o zapis haseł |
-| 📱 | Adresy telefonu | … – np. w domu i przez Tailscale, parowanie z innym telefonem |
-| 📁 | Plik | … – import i eksport (PassHolder JSON, Bitwarden JSON, NordPass CSV) |
-| 🔒 | Zablokuj | Zablokuj |
+| `sync` | Synchronizuj | Synchronizuj – z telefonem |
+| `pin` | PIN | PIN – logowanie PIN-em |
+| `save` | Zapis | Zapis – pytanie o zapis haseł |
+| `mobile` | Adresy telefonu | … – np. w domu i przez Tailscale, parowanie z innym telefonem |
+| `folder` | Plik | … – import i eksport (PassHolder JSON, Bitwarden JSON, NordPass CSV) |
+| `lock` | Zablokuj | Zablokuj |
 
-Ikona jest w `<span aria-hidden="true">`, więc czytnik ekranu czyta samą nazwę z `aria-label`. W testach
+Ikona to `<svg aria-hidden="true">` (zob. „Ikony Material Design” niżej), więc czytnik ekranu czyta samą nazwę z `aria-label`. W testach
 `byText()` (`test/ui/fake-chrome.ts`) znajduje przycisk także po `aria-label`, więc `byText(app, "Synchronizuj")`
 działa bez zmian. Pilnują tego `test/ui/list-view.test.ts` („buttons under the list”) i `test/ui/theme-css.test.ts`
 („popup list height”), a `scripts/screenshots.mjs` dla każdego zrzutu listy w okienku sprawdza wysokość ≤ 600 px i
@@ -895,3 +895,43 @@ Raporty: [archive/PRZEGLAD_CZYSTOSCI_KODU.md](archive/PRZEGLAD_CZYSTOSCI_KODU.md
 [archive/PRZEGLAD_CZYSTOSCI_KODU_V3.md](archive/PRZEGLAD_CZYSTOSCI_KODU_V3.md) (2026-11-16, 47 znalezisk). Wszystkie
 14 grup poprawek V3 (G1–G14) zrobione w PR #58–#71; ich wynik opisują sekcje „Konwencje nazw i kodu”, „Błędy”,
 „Wspólne pomocniki”, „Stałe, limity i teksty” i kolejne „Podział …” wyżej.
+
+## Ikony Material Design (wtyczka)
+
+Od V3.1 wtyczka nie używa emoji jako ikon. Wszystkie ikony to **Material Symbols** (Outlined, grubość 400, licencja
+Apache-2.0, pakiet npm `@material-symbols/svg-400` 0.50.0) wklejone jako ścieżki SVG w `extension/src/ui/icons.ts`.
+
+**Dlaczego SVG w kodzie, a nie font.** Polityka CSP wtyczki MV3 nie pozwala ładować fontów z sieci (Google Fonts),
+a cały font Material Symbols to kilka MB. Kilkanaście ścieżek w kodzie waży kilka KB i nie dodaje zależności.
+
+**Jak to działa.**
+
+- `PATHS` – mapa nazwa → atrybut `d` ścieżki (viewBox `0 -960 960 960`, jak w pakiecie). `IconName` to jej klucze,
+  więc literówka w nazwie ikony to błąd kompilacji.
+- `icon(name)` tworzy `<svg class="ms-icon" data-icon="<nazwa>" aria-hidden="true" focusable="false">` z jedną
+  ścieżką. `aria-hidden` – czytnik ekranu czyta `aria-label`/`title` przycisku albo podpis obok, nie ikonę.
+  `data-icon` służy testom.
+- `popup.css`: `svg.ms-icon { width/height: 1.25em; fill: currentColor }` – ikona ma rozmiar tekstu i jego kolor, więc
+  działa w jasnym i ciemnym motywie oraz przejmuje kolor `--accent` na wciśniętej zakładce.
+
+| Miejsce | Plik | Ikona |
+|---|---|---|
+| Zakładki i wiersze listy: Loginy, Kontakty, Karty, Notatki, Dokumenty | `entry-types.ts` (`TYPE_INFO.icon: IconName`), `views/list.ts` | `key`, `person`, `credit_card`, `sticky_note_2`, `badge` |
+| Przyciski pod listą | `views/list.ts` (`actionButton(iconName, …)`) | `sync`, `pin`, `save`, `mobile`, `folder`, `lock` |
+| Załączniki przy nazwie wpisu (dawne „📎 N”) | `views/list.ts` (`openButton`) | `attach_file` + liczba |
+| „Otwórz w karcie” (dawne „↗”) | `ui/page.ts` | `open_in_new` |
+| Zamknij w oknie pytania o zapis (dawne „×”) | `save/prompt-view.ts` | `close` |
+| Ikona wtyczki na pasku Chrome i w `chrome://extensions` | `static/icons/icon-{16,32,48,128}.png`, `manifest.json` (`icons`, `action.default_icon`) | `key`, biały na `#2463eb` |
+
+Zostały znaki tekstowe, które nie są ikonami: kropka „•” przy niezsynchronizowanym wpisie i „•••• 1234” przy karcie.
+
+**Ikona paska.** Chrome nie przyjmuje SVG w `action.default_icon`, więc PNG rysuje
+`node extension/scripts/toolbar-icons.mjs` (Playwright; ścieżkę `key` czyta z `icons.ts`). Uruchamiać tylko przy
+zmianie ikony; PNG są w repozytorium.
+
+**Nowa ikona.** Skopiować atrybut `d` z `outlined/<nazwa>.svg` pakietu `@material-symbols/svg-400` do `PATHS`
+i wywołać `icon("<nazwa>")`.
+
+**Testy.** `test/ui/icons.test.ts`: SVG z `aria-hidden` i `viewBox`, `fill: currentColor` w CSS, brak emoji
+(`\p{Extended_Pictographic}`) w `extension/src/`. `list-view.test.ts` i `attachments.test.ts` sprawdzają `data-icon`
+zakładek, wierszy, przycisków i spinacza. Test ręczny T39.

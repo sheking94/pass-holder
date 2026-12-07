@@ -5,6 +5,7 @@ import type { ActionResult } from "../result.ts";
  */
 import { errorMessage } from "../error-messages.ts";
 import { h, secretField, statusLine } from "../ui/dom.ts";
+import { icon } from "../ui/icons.ts";
 import { setStatus } from "../ui/status.ts";
 import type { SaveDraft, SavePreviewResponse, SavePromptInfo } from "./messages.ts";
 
@@ -73,7 +74,7 @@ class SavePrompt {
       this.button("Nigdy dla tej strony", { class: "small" }, () => void this.send("never")),
     );
     this.close = this.button(
-      "×",
+      icon("close"),
       { class: "small close", "aria-label": "Zamknij", title: "Zamknij" },
       () => void this.send("later"),
     );
@@ -81,7 +82,11 @@ class SavePrompt {
     this.fields.password.addEventListener("input", () => void this.preview());
   }
 
-  private button(label: string, props: Partial<Record<string, unknown>>, onclick: () => void) {
+  private button(
+    label: string | SVGSVGElement,
+    props: Partial<Record<string, unknown>>,
+    onclick: () => void,
+  ) {
     const b = h("button", { type: "button", ...props, onclick }, label);
     this.buttons.push(b);
     return b;

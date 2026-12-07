@@ -1,18 +1,29 @@
 import { CARD_EXPIRY, isCalendarDate, p2p, transfer } from "@passholder/core";
+import type { IconName } from "./ui/icons.ts";
 
 type EntryType = p2p.EntryType;
 type Content = p2p.EntryContent;
 
 export const TYPE_INFO: Record<
   EntryType,
-  { icon: string; tab: string; newTitle: string; editTitle: string }
+  { icon: IconName; tab: string; newTitle: string; editTitle: string }
 > = {
-  login: { icon: "🔑", tab: "Loginy", newTitle: "Nowy login", editTitle: "Edytuj login" },
-  contact: { icon: "👤", tab: "Kontakty", newTitle: "Nowy kontakt", editTitle: "Edytuj kontakt" },
-  card: { icon: "💳", tab: "Karty", newTitle: "Nowa karta", editTitle: "Edytuj kartę" },
-  note: { icon: "📝", tab: "Notatki", newTitle: "Nowa notatka", editTitle: "Edytuj notatkę" },
+  login: { icon: "key", tab: "Loginy", newTitle: "Nowy login", editTitle: "Edytuj login" },
+  contact: {
+    icon: "person",
+    tab: "Kontakty",
+    newTitle: "Nowy kontakt",
+    editTitle: "Edytuj kontakt",
+  },
+  card: { icon: "credit_card", tab: "Karty", newTitle: "Nowa karta", editTitle: "Edytuj kartę" },
+  note: {
+    icon: "sticky_note_2",
+    tab: "Notatki",
+    newTitle: "Nowa notatka",
+    editTitle: "Edytuj notatkę",
+  },
   document: {
-    icon: "🪪",
+    icon: "badge",
     tab: "Dokumenty",
     newTitle: "Nowy dokument",
     editTitle: "Edytuj dokument",
