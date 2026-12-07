@@ -164,3 +164,36 @@ describe("list view tabs", () => {
     expect(() => byText(app.querySelector(".entries")!, "Hasło")).toThrow();
   }, 30_000);
 });
+
+describe("buttons under the list", () => {
+  it("are icons in one row, named by aria-label with a tooltip, „Zablokuj” last", async () => {
+    const { app } = await setupPopup(ENTRIES);
+    const { listView } = await import("../../src/views/list.ts");
+    listView();
+    const buttons = [...app.querySelectorAll<HTMLButtonElement>(".list-actions button")];
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Synchronizuj",
+      "PIN",
+      "Zapis",
+      "Adresy telefonu",
+      "Plik",
+      "Zablokuj",
+    ]);
+    for (const b of buttons) {
+      expect(b.title.startsWith(b.getAttribute("aria-label")!)).toBe(true);
+      // The visible text is the icon only, hidden from screen readers (they read the aria-label).
+      expect(b.querySelector("span")!.getAttribute("aria-hidden")).toBe("true");
+      expect(b.textContent!.trim().length).toBeLessThanOrEqual(2);
+    }
+    expect(buttons.at(-1)!.classList.contains("lock")).toBe(true);
+  });
+
+  it("keep the popup list in a column, so the entry list scrolls instead of the popup", async () => {
+    const { app } = await setupPopup(ENTRIES);
+    const { listView } = await import("../../src/views/list.ts");
+    listView();
+    const column = app.querySelector(".list-view")!;
+    expect(column.querySelector(":scope > ul.entries")).not.toBeNull();
+    expect(column.querySelector(":scope > .list-actions")).not.toBeNull();
+  });
+});

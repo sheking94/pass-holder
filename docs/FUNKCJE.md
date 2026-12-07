@@ -296,6 +296,11 @@ uprawnienia `tabs` (Chrome 116+), `chrome.tabs.update` + `chrome.windows.update`
 - **Niezapisane zmiany:** gdy zmienisz wpis i klikniesz inny (albo „+ Dodaj”), PassHolder pyta „Masz niezapisane
   zmiany. Porzucić je?”.
 - **Okno pytania o zapis hasła** jest większe (460 × 440), układ bez zmian.
+- **Przyciski pod listą** są ikonami w jednym rzędzie: 🔄 Synchronizuj, 🔢 PIN, 💾 Zapis (pytanie o zapis haseł),
+  📱 Adresy telefonu, 📁 Plik (import i eksport), a z prawej 🔒 Zablokuj. Nazwa pokazuje się po najechaniu
+  myszą (czytnik ekranu też ją odczytuje).
+- **Okienko się nie przewija:** przy długiej liście przewija się sama lista, a „Pasujące do tej strony”, przyciski
+  i linia stanu są zawsze widoczne. Kilka pasujących loginów zajmuje najwyżej ok. dwa wiersze, resztę przewijasz.
 
 ## Odcisk palca i blokada po wyjściu (Android)
 

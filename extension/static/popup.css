@@ -322,6 +322,40 @@ ol.steps {
 textarea {
   resize: vertical;
 }
+/*
+ * The list in the popup (views/list.ts): a column no higher than the popup may be (Chrome: 600 px, minus the
+ * padding of main). Only the entry list shrinks and scrolls, so „Pasujące”, the buttons and the status line
+ * always show and the popup itself never scrolls.
+ */
+.list-view {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(600px - 1.6rem);
+}
+.list-view > * {
+  flex-shrink: 0;
+}
+.list-view > ul.entries {
+  flex: 0 1 auto;
+  min-height: 6rem;
+  max-height: none;
+}
+/* Many logins for one site: about two rows, the rest scrolls. */
+.matches ul.entries {
+  max-height: 7.5rem;
+}
+/* The icon buttons under the list (views/list.ts listActions): one row, „Zablokuj” on the right. */
+.list-actions {
+  flex-wrap: nowrap;
+}
+.list-actions .icon-button {
+  padding: 0.25em 0.55em;
+  font-size: 1.15em;
+  line-height: 1.2;
+}
+.list-actions .lock {
+  margin-left: auto;
+}
 /* „Pasujące do tej strony”: matching logins above the full list. */
 .matches h2 {
   font-size: 1em;

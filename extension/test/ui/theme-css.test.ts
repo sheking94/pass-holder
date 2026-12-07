@@ -27,3 +27,21 @@ describe("dark theme drop-down lists", () => {
     });
   });
 });
+
+describe("popup list height", () => {
+  it("caps the list column at the popup's 600 px and lets only the entry list shrink", () => {
+    expect(rule([".list-view"])).toMatchObject({
+      display: "flex",
+      "flex-direction": "column",
+      "max-height": "calc(600px - 1.6rem)",
+    });
+    expect(rule([".list-view > ul.entries"])).toMatchObject({
+      flex: "0 1 auto",
+      "max-height": "none",
+    });
+  });
+
+  it("keeps the icon buttons under the list in one row", () => {
+    expect(rule([".list-actions"])).toMatchObject({ "flex-wrap": "nowrap" });
+  });
+});

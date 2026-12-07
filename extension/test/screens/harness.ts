@@ -3,7 +3,7 @@
  * (chrome.* storage on Maps, a FakePhone behind a fake fetch), sample entries of every type with made-up
  * data, and window.__screens to switch views. The page must already hold <main id="app"> and popup.css.
  */
-import { concat, transfer, type p2p } from "@passholder/core";
+import { concat, p2p, transfer } from "@passholder/core";
 import * as files from "@passholder/core/files";
 import { PhoneClient } from "../../src/phone-client.ts";
 import { chromeStore, VaultStore } from "../../src/vault-store.ts";
@@ -348,6 +348,19 @@ async function setup() {
     },
     /** The list on the tab of this type. */
     show: (type: p2p.EntryType) => listView({ type }),
+    /** Twelve more made-up logins (one more for the mail site), so the list is longer than the popup. */
+    showLongList: async () => {
+      for (let i = 1; i <= 12; i++) {
+        const l = p2p.emptyLogin(`Serwis testowy ${i}`);
+        const urls = i === 1 ? ["https://poczta.example.org"] : [`https://serwis${i}.example.com`];
+        await store.putEntry(`many${i}`, {
+          ...l,
+          fields: { ...l.fields, username: `user${i}@example.com`, password: "x", urls },
+        });
+      }
+      await store.sync();
+      listView({ type: "login" });
+    },
     /** The form of the first sample entry of this type. */
     openForm: (type: p2p.EntryType) => editView(type, firstOf(type)),
     /** In a tab (index.html?tab): the list of this type with its first sample entry open on the right. */

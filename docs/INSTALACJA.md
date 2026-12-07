@@ -228,6 +228,8 @@ dopiero po **Zapisz** w „Adresy telefonu” (wtedy Chrome pyta o zgodę).
   jeszcze niewysłane, mają kropkę •.
 - **Wtyczka:** **+ Dodaj** (z generatorem haseł), kopiowanie loginu i hasła (schowek czyszczony po minucie),
   **PIN**, **Plik** (import i eksport), **Adresy telefonu**, **Otwórz w karcie ↗** (opis: [FUNKCJE.md](FUNKCJE.md)).
+  Przyciski pod listą są ikonami: 🔄 Synchronizuj, 🔢 PIN, 💾 Zapis, 📱 Adresy telefonu, 📁 Plik, 🔒 Zablokuj
+  (nazwa po najechaniu myszą).
 - **Autouzupełnianie:** na stronie logowania okienko pokazuje „Pasujące do tej strony” → **Wypełnij**; skrót
   `Alt+Shift+L` wypełnia od razu, gdy pasuje jeden login. Skrót zmienisz w `chrome://extensions/shortcuts`
   (przy PassHolder, „Wypełnij login na tej stronie”). Wtyczka zainstalowana przed V3.1 zostaje przy starym

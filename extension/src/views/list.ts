@@ -5,7 +5,7 @@ import { TYPE_INFO, entrySummary, matchesQuery } from "../entry-types.ts";
 import { errorMessage } from "../error-messages.ts";
 import { activeTab, fillShortcut, requestFill } from "../ui/active-tab.ts";
 import { copySecret, copyText } from "../ui/copy.ts";
-import { busy, h, setStatus, show, statusLine } from "../ui/dom.ts";
+import { busy, h, setStatus, show, statusLine, type Child } from "../ui/dom.ts";
 import { IN_TAB, openInTabButton } from "../ui/page.ts";
 import { store } from "../ui/state.ts";
 import type { FilesOutcome, StoredEntry } from "../vault-store.ts";
@@ -211,43 +211,54 @@ function sync(status: HTMLElement, refresh: () => void) {
   });
 }
 
-/** The buttons under the list. */
+/**
+ * A button under the list: an icon only, so all of them fit one row of the popup. name is what a screen reader
+ * says (aria-label); hint, when given, is the longer tooltip (title), otherwise the tooltip is the name.
+ */
+function actionButton(
+  icon: string,
+  name: string,
+  onclick: () => unknown,
+  { hint, extraClass }: { hint?: string; extraClass?: string } = {},
+) {
+  return h(
+    "button",
+    {
+      class: extraClass ? `icon-button ${extraClass}` : "icon-button",
+      title: hint ? `${name} – ${hint}` : name,
+      "aria-label": name,
+      onclick,
+    },
+    h("span", { "aria-hidden": "true" }, icon),
+  );
+}
+
+/** The buttons under the list, in one row; „Zablokuj” apart on the right. */
 function listActions(status: HTMLElement, refresh: () => void) {
   return h(
     "div",
-    { class: "actions" },
-    h("button", { onclick: () => sync(status, refresh) }, "Synchronizuj"),
-    h("button", { title: "Logowanie PIN-em", onclick: () => void views().pinSettings() }, "PIN"),
-    h(
-      "button",
-      { title: "Pytanie o zapis haseł", onclick: () => void views().saveSettings() },
-      "Zapis",
-    ),
-    h(
-      "button",
-      {
-        onclick: async () => {
-          await store.lock();
-          await views().locked();
-        },
-      },
+    { class: "actions list-actions" },
+    actionButton("🔄", "Synchronizuj", () => sync(status, refresh), {
+      hint: "z telefonem",
+    }),
+    actionButton("🔢", "PIN", () => void views().pinSettings(), { hint: "logowanie PIN-em" }),
+    actionButton("💾", "Zapis", () => void views().saveSettings(), {
+      hint: "pytanie o zapis haseł",
+    }),
+    actionButton("📱", "Adresy telefonu", () => void views().addresses(), {
+      hint: "np. w domu i przez Tailscale, parowanie z innym telefonem",
+    }),
+    actionButton("📁", "Plik", () => void views().transfer(), {
+      hint: "import i eksport (PassHolder JSON, Bitwarden JSON, NordPass CSV)",
+    }),
+    actionButton(
+      "🔒",
       "Zablokuj",
-    ),
-    h(
-      "button",
-      {
-        title: "Adresy telefonu (np. w domu i przez Tailscale), parowanie z innym telefonem",
-        onclick: () => void views().addresses(),
+      async () => {
+        await store.lock();
+        await views().locked();
       },
-      "Adresy telefonu",
-    ),
-    h(
-      "button",
-      {
-        title: "Import i eksport (PassHolder JSON, Bitwarden JSON, NordPass CSV)",
-        onclick: () => void views().transfer(),
-      },
-      "Plik",
+      { extraClass: "lock" },
     ),
   );
 }
@@ -289,8 +300,10 @@ export function listView({ message = "", error = false, type }: ListOptions = {}
   tabs.markTab();
   search.addEventListener("input", renderList);
 
-  // In a tab the list is the left column of the workspace, with the open entry on the right.
-  (IN_TAB ? showSplit : show)(
+  // In a tab the list is the left column of the workspace, with the open entry on the right. In the popup a
+  // column as high as the popup may be: the list scrolls inside it, so the buttons below always show.
+  const popupColumn = (...nodes: Child[]) => show(h("div", { class: "list-view" }, ...nodes));
+  (IN_TAB ? showSplit : popupColumn)(
     openInTabButton(),
     tabs.node,
     h(

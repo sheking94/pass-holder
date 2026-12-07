@@ -186,12 +186,14 @@ export async function settle<T>(predicate: () => T, timeout = 5_000): Promise<T>
 }
 
 /**
- * The index-th (from 0) visible (not inside [hidden]) button or label whose text is exactly text;
- * throws when there is none.
+ * The index-th (from 0) visible (not inside [hidden]) button or label whose text (or aria-label) is exactly
+ * text; throws when there is none.
  */
 export function byText(root: Element, text: string, index = 0): HTMLElement {
   const found = [...root.querySelectorAll<HTMLElement>("button, label")].filter(
-    (el) => !el.closest("[hidden]") && el.textContent?.trim() === text,
+    (el) =>
+      !el.closest("[hidden]") &&
+      (el.textContent?.trim() === text || el.getAttribute("aria-label") === text),
   )[index];
   if (!found) throw new Error(`No button or label „${text}” #${index}`);
   return found;
