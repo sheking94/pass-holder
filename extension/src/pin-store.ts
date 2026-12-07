@@ -1,8 +1,7 @@
 import {
   createPinLock,
   INVALID_PIN,
-  invalidPinMessage,
-  isLongPin,
+  isAcceptedPin,
   isValidPin,
   MAX_PIN_ATTEMPTS,
   openPinLock,
@@ -12,15 +11,8 @@ import {
 } from "./pin-lock.ts";
 import { STORAGE_KEYS, type KeyValueStore } from "./storage.ts";
 
-/** Whether unlocking with a PIN is on, and how. */
-/** How enable() keeps the PIN: rememberAfterRestart puts it on disk, which allows only a long PIN. */
-export interface PinOptions {
-  rememberAfterRestart: boolean;
-}
-
+/** Whether unlocking with a PIN is on: the PIN always works after a browser restart. */
 export interface PinStatus {
-  /** True if the PIN is kept on disk and works after a browser restart. */
-  rememberedAfterRestart: boolean;
   attemptsLeft: number;
 }
 
@@ -43,19 +35,11 @@ export const pinAttemptLock: ExclusiveRunner = (work) => {
   return run;
 };
 
-/** What unlock() found out besides the keys. */
-export interface PinUnlockResult {
-  keys: UnlockKeys;
-  /**
-   * The PIN was kept on disk but is short (set before long PINs were required for that). It has been
-   * moved to session storage: it works until the browser closes, then the master password is needed.
-   */
-  movedToMemory: boolean;
-}
-
 /**
  * Where the PinLock is kept and how wrong attempts are counted. pin-lock.ts does the cryptography;
- * this class only decides which storage area holds the lock and keeps failedAttempts up to date.
+ * this class keeps the lock in local storage (on disk, so it survives a browser restart) and keeps
+ * failedAttempts up to date. A lock an older version kept in session storage is moved to local storage
+ * the first time it is looked up (find): the lock is already encrypted, so that needs no PIN.
  * VaultStore uses it for unlockWithPin, enablePin, disablePin and pinStatus.
  */
 export class PinStore {
@@ -70,24 +54,22 @@ export class PinStore {
     const found = await this.find();
     if (!found) return undefined;
     return {
-      rememberedAfterRestart: found.area === this.local,
-      attemptsLeft: Math.max(0, MAX_PIN_ATTEMPTS - found.lock.failedAttempts),
+      attemptsLeft: Math.max(0, MAX_PIN_ATTEMPTS - found.failedAttempts),
     };
   }
 
   /**
-   * Wraps keys under the PIN. By default the lock is kept in session storage, which Chrome holds in memory
-   * only, so after a browser restart the master password is needed. With rememberAfterRestart it goes to
-   * local storage, on disk, where a copy can be guessed offline: that needs a long PIN (isLongPin).
+   * Wraps keys under the PIN and keeps the lock in local storage (on disk), so it works after a browser
+   * restart. A copy of it can be guessed offline without the attempt limit: see pin-lock.ts.
    */
-  async enable(pin: string, keys: UnlockKeys, { rememberAfterRestart }: PinOptions): Promise<void> {
-    if (!isValidPin(pin, rememberAfterRestart))
-      throw new Error(invalidPinMessage(rememberAfterRestart));
+  async enable(pin: string, keys: UnlockKeys): Promise<void> {
+    if (!isValidPin(pin)) throw new Error(INVALID_PIN);
     const lock = await createPinLock(pin, keys);
     await this.disable();
-    await (rememberAfterRestart ? this.local : this.session).set(STORAGE_KEYS.pinLock, lock);
+    await this.local.set(STORAGE_KEYS.pinLock, lock);
   }
 
+  /** Also removes a lock an older version kept in session storage. */
   async disable(): Promise<void> {
     await this.session.remove(STORAGE_KEYS.pinLock);
     await this.local.remove(STORAGE_KEYS.pinLock);
@@ -95,22 +77,25 @@ export class PinStore {
 
   /**
    * The keys wrapped under this PIN. Every wrong PIN counts; after MAX_PIN_ATTEMPTS in a row the PIN is
-   * deleted and only the master password works. A PIN of the wrong shape is refused without counting.
+   * deleted and only the master password works. A PIN of the wrong length is refused without counting
+   * (isAcceptedPin: a long PIN from an older version still opens its lock).
    * Attempts run one at a time (pinAttemptLock): read and write of failedAttempts are not atomic, so parallel
    * attempts from several popup tabs would otherwise count as one (security review V3-N4).
    */
-  async unlock(pin: string): Promise<PinUnlockResult> {
-    if (!isValidPin(pin)) throw new Error(INVALID_PIN);
+  async unlock(pin: string): Promise<UnlockKeys> {
+    if (!isAcceptedPin(pin)) throw new Error(INVALID_PIN);
     return this.exclusive(() => this.attempt(pin));
   }
 
-  private async attempt(pin: string): Promise<PinUnlockResult> {
-    const found = await this.find();
-    if (!found) throw new Error("PIN jest wyłączony. Odblokuj hasłem głównym.");
-    const { lock, area } = found;
+  private async attempt(pin: string): Promise<UnlockKeys> {
+    const lock = await this.find();
+    if (!lock) throw new Error("PIN jest wyłączony. Odblokuj hasłem głównym.");
     const attempts = lock.failedAttempts + 1;
     // Counted before checking, so closing the popup during the slow Argon2id does not give a free guess.
-    await area.set(STORAGE_KEYS.pinLock, { ...lock, failedAttempts: attempts } satisfies PinLock);
+    await this.local.set(STORAGE_KEYS.pinLock, {
+      ...lock,
+      failedAttempts: attempts,
+    } satisfies PinLock);
     let keys: UnlockKeys;
     try {
       keys = await openPinLock(pin, lock);
@@ -127,34 +112,29 @@ export class PinStore {
         cause: error,
       });
     }
-    const reset: PinLock = { ...lock, failedAttempts: 0 };
-    // A short PIN on disk (from before S4 was fixed): keep it only in memory from now on.
-    if (area === this.local && !isLongPin(pin)) {
-      await this.session.set(STORAGE_KEYS.pinLock, reset);
-      await this.local.remove(STORAGE_KEYS.pinLock);
-      return { keys, movedToMemory: true };
-    }
-    await area.set(STORAGE_KEYS.pinLock, reset);
-    return { keys, movedToMemory: false };
+    await this.local.set(STORAGE_KEYS.pinLock, { ...lock, failedAttempts: 0 } satisfies PinLock);
+    return keys;
   }
 
   /** After an unlock with the master password the count of wrong PINs starts again. */
   async resetAttempts(): Promise<void> {
-    const found = await this.find();
-    if (found && found.lock.failedAttempts > 0) {
-      await found.area.set(STORAGE_KEYS.pinLock, {
-        ...found.lock,
-        failedAttempts: 0,
-      } satisfies PinLock);
+    const lock = await this.find();
+    if (lock && lock.failedAttempts > 0) {
+      await this.local.set(STORAGE_KEYS.pinLock, { ...lock, failedAttempts: 0 } satisfies PinLock);
     }
   }
 
-  /** Session storage first: enable() keeps the PIN in only one of the two. */
-  private async find(): Promise<{ lock: PinLock; area: KeyValueStore } | undefined> {
-    for (const area of [this.session, this.local]) {
-      const lock = await area.get<PinLock>(STORAGE_KEYS.pinLock);
-      if (lock) return { lock, area };
+  /**
+   * The lock, from local storage. Older versions kept the PIN in session storage unless "remember after
+   * restart" was ticked: such a lock is moved to local storage here, so from now on it survives a restart.
+   */
+  private async find(): Promise<PinLock | undefined> {
+    const fromSession = await this.session.get<PinLock>(STORAGE_KEYS.pinLock);
+    if (fromSession) {
+      await this.local.set(STORAGE_KEYS.pinLock, fromSession);
+      await this.session.remove(STORAGE_KEYS.pinLock);
+      return fromSession;
     }
-    return undefined;
+    return this.local.get<PinLock>(STORAGE_KEYS.pinLock);
   }
 }

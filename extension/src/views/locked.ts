@@ -1,6 +1,6 @@
 import { errorMessage } from "../error-messages.ts";
 import { editTarget } from "../page-mode.ts";
-import { MAX_PIN_ATTEMPTS } from "../pin-lock.ts";
+import { LEGACY_PIN_MAX_LENGTH, MAX_PIN_ATTEMPTS } from "../pin-lock.ts";
 import type { PinStatus } from "../pin-store.ts";
 import {
   busy,
@@ -19,9 +19,6 @@ import { MODE, openInTabButton } from "../ui/page.ts";
 import { store } from "../ui/state.ts";
 import { views } from "./router.ts";
 import { LOCKED_TITLE, MASTER_PASSWORD_LABEL } from "../ui/texts.ts";
-
-const SHORT_PIN_MOVED =
-  "Krótki PIN nie jest już zapisywany na dysku: działa do zamknięcia przeglądarki. Aby pamiętać PIN po restarcie, ustaw dłuższy (przycisk PIN).";
 
 export async function showLocked(message = "") {
   const pin = await store.pinStatus();
@@ -63,24 +60,23 @@ async function pendingSaveInfo(): Promise<SavePromptInfo | undefined> {
 }
 
 function pinLockedView(pinStatus: PinStatus, message = "") {
-  // A remembered PIN is a long one; a short one from before that rule still opens it (see PinStore.unlock).
-  const pin = pinInput({ long: pinStatus.rememberedAfterRestart });
+  // A long PIN set by an older version still opens its lock (see isAcceptedPin).
+  const pin = pinInput({ maxLength: LEGACY_PIN_MAX_LENGTH });
   const status = statusLine();
   setStatus(status, message);
   if (pinStatus.attemptsLeft < MAX_PIN_ATTEMPTS)
     setStatus(status, `Pozostało prób: ${pinStatus.attemptsLeft}.`, true);
   const unlock = () =>
     busy(status, "Sprawdzam PIN…", async () => {
-      let movedToMemory: boolean;
       try {
-        ({ movedToMemory } = await store.unlockWithPin(pin.value));
+        await store.unlockWithPin(pin.value);
       } catch (error) {
         // After the last wrong attempt the PIN is gone: move to the master password screen.
         if (!(await store.pinStatus())) return lockedView(errorMessage(error));
         pin.value = "";
         throw error;
       }
-      await showUnlocked(movedToMemory ? SHORT_PIN_MOVED : "");
+      await showUnlocked();
     });
 
   show(

@@ -1,6 +1,6 @@
 /** Small DOM helpers shared by all views of popup.html. */
 import { errorMessage } from "../error-messages.ts";
-import { LONG_PIN_MAX_LENGTH } from "../pin-lock.ts";
+import { PIN_MAX_LENGTH } from "../pin-lock.ts";
 import { copySecret, copyText } from "./copy.ts";
 import { setStatus } from "./status.ts";
 
@@ -115,23 +115,18 @@ export function secretField(
   };
 }
 
-/** A PIN input: 4-6 digits, or with long a long PIN (letters too, see pin-lock.ts). */
-export function pinInput(options: { autocomplete?: string; long?: boolean } = {}) {
+/**
+ * A PIN input: any characters, at most maxLength (a new PIN: PIN_MAX_LENGTH; the lock screen allows the
+ * longer PIN of an older version, see pin-lock.ts). Text keyboard, because a PIN may have letters.
+ */
+export function pinInput(options: { autocomplete?: string; maxLength?: number } = {}) {
   const input = h("input", {
     type: "password",
     autocomplete: options.autocomplete ?? "off",
     class: "mono",
   });
-  setPinShape(input, options.long ?? false);
+  input.maxLength = options.maxLength ?? PIN_MAX_LENGTH;
   return input;
-}
-
-/** Switches a PIN input between a short numeric PIN and a long one. */
-export function setPinShape(input: HTMLInputElement, long: boolean) {
-  input.inputMode = long ? "text" : "numeric";
-  input.maxLength = long ? LONG_PIN_MAX_LENGTH : 6;
-  if (long) input.removeAttribute("pattern");
-  else input.pattern = "[0-9]{4,6}";
 }
 
 /**
