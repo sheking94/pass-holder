@@ -6,6 +6,7 @@ import { errorMessage } from "../error-messages.ts";
 import { activeTab, fillShortcut, requestFill } from "../ui/active-tab.ts";
 import { copySecret, copyText } from "../ui/copy.ts";
 import { busy, h, setStatus, show, statusLine, type Child } from "../ui/dom.ts";
+import { icon, type IconName } from "../ui/icons.ts";
 import { IN_TAB, openInTabButton } from "../ui/page.ts";
 import { store } from "../ui/state.ts";
 import type { FilesOutcome, StoredEntry } from "../vault-store.ts";
@@ -70,7 +71,7 @@ function openEntry(type: p2p.EntryType, id?: string) {
   leaveDetail(() => void views().edit(type, id));
 }
 
-/** The button that opens the whole entry: icon, name (📎 with attachments, • when not synced) and summary. */
+/** The button that opens the whole entry: icon, name (paper clip with attachments, • when not synced) and summary. */
 function openButton(e: StoredEntry) {
   const summary = entrySummary(e.data);
   const clips = e.data.attachments?.length ?? 0;
@@ -81,7 +82,7 @@ function openButton(e: StoredEntry) {
       title: `Otwórz: ${e.data.name}`,
       onclick: () => openEntry(e.data.type, e.id),
     },
-    h("span", { class: "icon", "aria-hidden": "true" }, TYPE_INFO[e.data.type].icon),
+    h("span", { class: "icon", "aria-hidden": "true" }, icon(TYPE_INFO[e.data.type].icon)),
     h(
       "span",
       { class: "text" },
@@ -89,7 +90,14 @@ function openButton(e: StoredEntry) {
         "span",
         { class: "name" },
         e.data.name,
-        clips > 0 && h("span", { class: "clip", title: `Załączniki: ${clips}` }, ` 📎 ${clips}`),
+        clips > 0 &&
+          h(
+            "span",
+            { class: "clip", title: `Załączniki: ${clips}` },
+            " ",
+            icon("attach_file"),
+            String(clips),
+          ),
         e.dirty ? " •" : "",
       ),
       h("span", { class: "user", title: summary }, summary),
@@ -130,7 +138,7 @@ function typeTabs(select: (t: p2p.EntryType) => void) {
     h(
       "button",
       { type: "button", title: TYPE_INFO[t].tab, onclick: () => select(t) },
-      h("span", { class: "icon", "aria-hidden": "true" }, TYPE_INFO[t].icon),
+      h("span", { class: "icon", "aria-hidden": "true" }, icon(TYPE_INFO[t].icon)),
       h("span", {}, TYPE_INFO[t].tab),
     ),
   );
@@ -216,7 +224,7 @@ function sync(status: HTMLElement, refresh: () => void) {
  * says (aria-label); hint, when given, is the longer tooltip (title), otherwise the tooltip is the name.
  */
 function actionButton(
-  icon: string,
+  iconName: IconName,
   name: string,
   onclick: () => unknown,
   { hint, extraClass }: { hint?: string; extraClass?: string } = {},
@@ -229,7 +237,7 @@ function actionButton(
       "aria-label": name,
       onclick,
     },
-    h("span", { "aria-hidden": "true" }, icon),
+    icon(iconName),
   );
 }
 
@@ -238,21 +246,21 @@ function listActions(status: HTMLElement, refresh: () => void) {
   return h(
     "div",
     { class: "actions list-actions" },
-    actionButton("🔄", "Synchronizuj", () => sync(status, refresh), {
+    actionButton("sync", "Synchronizuj", () => sync(status, refresh), {
       hint: "z telefonem",
     }),
-    actionButton("🔢", "PIN", () => void views().pinSettings(), { hint: "logowanie PIN-em" }),
-    actionButton("💾", "Zapis", () => void views().saveSettings(), {
+    actionButton("pin", "PIN", () => void views().pinSettings(), { hint: "logowanie PIN-em" }),
+    actionButton("save", "Zapis", () => void views().saveSettings(), {
       hint: "pytanie o zapis haseł",
     }),
-    actionButton("📱", "Adresy telefonu", () => void views().addresses(), {
+    actionButton("mobile", "Adresy telefonu", () => void views().addresses(), {
       hint: "np. w domu i przez Tailscale, parowanie z innym telefonem",
     }),
-    actionButton("📁", "Plik", () => void views().transfer(), {
+    actionButton("folder", "Plik", () => void views().transfer(), {
       hint: "import i eksport (PassHolder JSON, Bitwarden JSON, NordPass CSV)",
     }),
     actionButton(
-      "🔒",
+      "lock",
       "Zablokuj",
       async () => {
         await store.lock();

@@ -16,8 +16,8 @@ typów; reguły (opis wiersza, pola wrażliwe, formaty, zapis) są wspólne, ró
 
 ### Wtyczka
 
-- **Zakładki** nad listą, w jednym rzędzie (ikona + podpis, 360 px bez przewijania w poziomie): 🔑 Loginy
-  (startowa), 👤 Kontakty, 💳 Karty, 📝 Notatki, 🪪 Dokumenty. „+ Dodaj” dodaje wpis typu otwartej zakładki.
+- **Zakładki** nad listą, w jednym rzędzie (ikona Material Design + podpis, 360 px bez przewijania w poziomie):
+  Loginy (klucz, startowa), Kontakty (osoba), Karty (karta), Notatki (notatka), Dokumenty (identyfikator). „+ Dodaj” dodaje wpis typu otwartej zakładki.
   Po zapisie, anulowaniu i usunięciu lista wraca na zakładkę typu wpisu.
 - **Wiersz:** ikona, nazwa i opis: login → `username`; karta → `•••• ` + 4 ostatnie znaki numeru bez spacji; dokument →
   rodzaj (Dowód osobisty, Paszport, Prawo jazdy, Legitymacja, Inny); kontakt → pierwszy telefon; notatka →
@@ -59,7 +59,7 @@ typów; reguły (opis wiersza, pola wrażliwe, formaty, zapis) są wspólne, ró
     urządzeniu.” („Pobierz” / „Anuluj”); dopiero po nim plik jest odszyfrowywany i zapisywany. Treść jawna nie trafia
     nigdzie indziej (ani do IndexedDB, ani do `chrome.storage`).
   - **Stany:** „czeka na synchronizację” (pliku nie ma jeszcze lokalnie albo nie został wysłany), „Plik jest
-    uszkodzony”; takiego pliku nie da się pobrać. Wiersz listy pokazuje „📎 N”.
+    uszkodzony”; takiego pliku nie da się pobrać. Wiersz listy pokazuje ikonę spinacza i liczbę plików.
   - Edycja loginu przez pytanie o zapis zachowuje załączniki. Synchronizacja plików: [SYNCHRONIZACJA.md](SYNCHRONIZACJA.md#75-pliki-we-wtyczce-vaultfilests-filesidb-file-storets).
 - **Import i eksport obejmują wszystkie typy** ([Import i eksport](#import-i-eksport)); pliki wpisów przenosi tylko PassHolder ZIP.
 - **Obie aplikacje trzeba zaktualizować razem.** Stara wtyczka dostaje od nowego telefonu 410 i pokazuje
@@ -296,9 +296,11 @@ uprawnienia `tabs` (Chrome 116+), `chrome.tabs.update` + `chrome.windows.update`
 - **Niezapisane zmiany:** gdy zmienisz wpis i klikniesz inny (albo „+ Dodaj”), PassHolder pyta „Masz niezapisane
   zmiany. Porzucić je?”.
 - **Okno pytania o zapis hasła** jest większe (460 × 440), układ bez zmian.
-- **Przyciski pod listą** są ikonami w jednym rzędzie: 🔄 Synchronizuj, 🔢 PIN, 💾 Zapis (pytanie o zapis haseł),
-  📱 Adresy telefonu, 📁 Plik (import i eksport), a z prawej 🔒 Zablokuj. Nazwa pokazuje się po najechaniu
+- **Przyciski pod listą** są ikonami Material Design w jednym rzędzie: Synchronizuj, PIN, Zapis (pytanie o zapis
+  haseł), Adresy telefonu, Plik (import i eksport), a z prawej Zablokuj (kłódka). Nazwa pokazuje się po najechaniu
   myszą (czytnik ekranu też ją odczytuje).
+- **Ikony Material Design:** wszystkie ikony wtyczki (zakładki, wiersze, przyciski, spinacz, „Otwórz w karcie”,
+  zamknięcie okna pytania o zapis, ikona na pasku Chrome) to Material Symbols zamiast emoji; kolor biorą z motywu.
 - **Okienko się nie przewija:** przy długiej liście przewija się sama lista, a „Pasujące do tej strony”, przyciski
   i linia stanu są zawsze widoczne. Kilka pasujących loginów zajmuje najwyżej ok. dwa wiersze, resztę przewijasz.
 

@@ -48,11 +48,18 @@ describe("list view tabs", () => {
     listView();
     const t = tabs(app);
     expect(t.map((b) => b.textContent)).toEqual([
-      "🔑Loginy",
-      "👤Kontakty",
-      "💳Karty",
-      "📝Notatki",
-      "🪪Dokumenty",
+      "Loginy",
+      "Kontakty",
+      "Karty",
+      "Notatki",
+      "Dokumenty",
+    ]);
+    expect(t.map((b) => b.querySelector("svg.ms-icon")!.getAttribute("data-icon"))).toEqual([
+      "key",
+      "person",
+      "credit_card",
+      "sticky_note_2",
+      "id_card",
     ]);
     expect(t.map((b) => b.getAttribute("aria-pressed"))).toEqual([
       "true",
@@ -152,7 +159,7 @@ describe("list view tabs", () => {
     const { listView } = await import("../../src/views/list.ts");
     listView();
     const row = app.querySelector(".entries li")!;
-    expect(row.querySelector(".entry-open")!.textContent).toContain("🔑");
+    expect(row.querySelector('.entry-open svg[data-icon="key"]')).not.toBeNull();
     expect(row.querySelector(".name")!.textContent).toBe("Bank •");
     await click(byText(row, "Login"));
     expect(messages).toEqual([]);
@@ -182,9 +189,17 @@ describe("buttons under the list", () => {
     for (const b of buttons) {
       expect(b.title.startsWith(b.getAttribute("aria-label")!)).toBe(true);
       // The visible text is the icon only, hidden from screen readers (they read the aria-label).
-      expect(b.querySelector("span")!.getAttribute("aria-hidden")).toBe("true");
-      expect(b.textContent!.trim().length).toBeLessThanOrEqual(2);
+      expect(b.querySelector("svg.ms-icon")!.getAttribute("aria-hidden")).toBe("true");
+      expect(b.textContent).toBe("");
     }
+    expect(buttons.map((b) => b.querySelector("svg")!.getAttribute("data-icon"))).toEqual([
+      "sync",
+      "pin",
+      "save",
+      "mobile",
+      "folder",
+      "lock",
+    ]);
     expect(buttons.at(-1)!.classList.contains("lock")).toBe(true);
   });
 

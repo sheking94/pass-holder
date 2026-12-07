@@ -51,12 +51,12 @@ Testy ekranów (`:app:testDebugUnitTest`, Robolectric + Roborazzi, w chmurze 15�
 Pokrycie TypeScript (opcjonalnie): `npm i --no-save @vitest/coverage-v8 && npx vitest run --coverage` w
 katalogu pakietu.
 
-## Liczby (core 2026-11-19, wtyczka 2026-12-06, Android 2026-11-15)
+## Liczby (core 2026-11-19, wtyczka 2026-12-07, Android 2026-11-15)
 
 | Pakiet | Pliki | Testy | Uwagi |
 |---|---|---|---|
 | `core` | 40 | 690 | w tym `core/test/p2p/`, `core/test/files/`, `core/test/autofill/` i `core/test/save/` |
-| `extension` | 38 | 432 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
+| `extension` | 39 | 435 | w tym widoki w happy-dom (`extension/test/ui/`), `extension/test/autofill/` i `extension/test/save/`; `background.ts` bez testów (logika w `fill-tab.ts` i `save/candidates.ts`) |
 | `android/core` | 50 | 818 | 5 pomijane bez `PASSHOLDER_INTEROP_TEST=1`; w tym `autofill/` (wektory `core/test-vectors/autofill/`) i `save/` (wektory `core/test-vectors/save/`) |
 | `android/app` | 39 | 222 | Robolectric, zrzuty ekranów; w tym `autofill/`, ekrany autouzupełniania, zapis po odblokowaniu i załączniki (16 klas, po jednym teście), eksport i import ZIP (`TransferZip*`) |
 
@@ -142,12 +142,13 @@ nie parametry funkcji produkcyjnych.
 | `vault-store-files.test.ts` | pliki w `VaultStore`: plik z przeglądarki A pobrany w B, wznowienie po przerwanej fazie (jeden kawałek), sprzątanie po usunięciu załącznika i wpisu (plik niewysłany zostaje), błąd zapisu wpisu i sprzątania, stary telefon (404), zapamiętany plik uszkodzony, `putEntry` po blokadzie (także w trakcie zapisu plików), faza plików przerwana blokadą (bez kolejnych żądań i sprzątania), `disconnect` czyści pliki (i działa przy błędzie IndexedDB) |
 | `vault-store-archive.test.ts` | `importArchive` (pliki pod nowymi `id`, ponowny import bez zmian, ten sam wpis dwa razy, brak pliku w archiwum, blokada i błąd magazynu w trakcie: nic nie zostaje, uszkodzone archiwum) i `exportArchive` (plik czekający na synchronizację liczony jako brakujący) |
 | `error-messages.test.ts` | `errorMessage` (polski tekst kodu rdzenia z `detail`, błąd hosta, zapomniana przeglądarka) i `toUserError` |
-| `ui/attachments.test.ts` | sekcja „Załączniki” w karcie i okienku: nowy plik dopiero po „Zapisz” (treść jawna wyczyszczona po szyfrowaniu), limity (21. plik, 10 MB, pusty, zła nazwa), ten sam plik dwa razy, „Usuń” (zamyka pytanie o pobranie), ostrzeżenie przed „Pobierz”, „czeka na synchronizację” (także gdy stanu nie da się odczytać) i „Plik jest uszkodzony”, ostrzeżenie „Otwórz w karcie”, tryb `edit` (cel jednorazowy, id innego typu daje nowy wpis), „📎 N” na liście, „Pliki: 0 z t” … „Pliki: t z t” i komunikat po synchronizacji |
+| `ui/attachments.test.ts` | sekcja „Załączniki” w karcie i okienku: nowy plik dopiero po „Zapisz” (treść jawna wyczyszczona po szyfrowaniu), limity (21. plik, 10 MB, pusty, zła nazwa), ten sam plik dwa razy, „Usuń” (zamyka pytanie o pobranie), ostrzeżenie przed „Pobierz”, „czeka na synchronizację” (także gdy stanu nie da się odczytać) i „Plik jest uszkodzony”, ostrzeżenie „Otwórz w karcie”, tryb `edit` (cel jednorazowy, id innego typu daje nowy wpis), spinacz (`attach_file`) i liczba na liście, „Pliki: 0 z t” … „Pliki: t z t” i komunikat po synchronizacji |
 | `format-size.test.ts` | `formatSize`: KB poniżej 1 MiB (co najmniej 1), MB z przecinkiem od 1 MiB |
 | `autofill/fill-page.test.ts` | `fillPage` w happy-dom: logowanie, dwuetapowe, rejestracja (`new-password` pomijane), karta z jednym i dwoma polami ważności, `<select>`, adres; pola ukryte, wyłączone i tylko do odczytu, pusta wartość, obcy origin i inny origin niż sprawdzony; kontakt i karta (V3-S4): `clip-path`, tylko formularz pola z kursorem albo pierwszego pasującego pola, pole 3 px, przykryte, ucięte przez `overflow`, etykieta nad polem nie przeszkadza |
 | `autofill/fill-tab.test.ts` | `fillTab` i `onFillCommand` z atrapą `TabApi`: zablokowany sejf, strona niepasująca, karta na http, brak pól, błąd wstrzyknięcia; skrót przy jednym, kilku i zerze loginów |
 | `ui/autofill-view.test.ts` | sekcja „Pasujące do tej strony”, „Wypełnij” przy karcie i kontakcie (nie w karcie PassHolder), komunikaty błędów, zamknięcie okienka po powodzeniu |
 | `save/*.test.ts`, `ui/save-*.test.ts` | pytanie o zapis: odczyt formularza (hasło, login, podpis; formularz kontaktowy z hasłem, samo „nowe hasło”), `startSaveWatch` (submit, Enter, klik, bez `<form>`, obcy origin, zdarzenia nie od użytkownika pomijane, nic nie trafia do DOM strony), `SaveCandidates` (`save-preview`, `draft`, adres z `sender.url`, „Nigdy”, 2 min, zamknięcie karty, zły formularz zamyka okno, okno zamknięte przez użytkownika zostawia odznakę, `save-unlock` tylko ze stron wtyczki, ten sam login zgłoszony kilka razy, `save-hide` po wygaśnięciu, „Poprzednie hasło” po aktualizacji), `PromptWindows` (`prompt-window.test.ts`: jedno okno na kartę, przełączenie na nowszego kandydata, odznaka, zamknięcie przez użytkownika), logowanie SPA od skryptu do tła (`flow.test.ts`), `syncSaveWatch` (też wywołania naraz), `promptView` (edycja, podgląd decyzji, Zapisz nieaktywny, uwaga o „Poprzednie hasło”), strona okna (`startPromptPage`: brak kandydata zamyka okno, blokada po załadowaniu, `save-unlock`), `save-watch.ts` po przeładowaniu wtyczki, widoki „Zapis haseł” i pytanie w okienku |
+| `ui/icons.test.ts` | ikony Material Symbols: `icon()` daje SVG z `viewBox`, `aria-hidden` i `data-icon`; `popup.css` maluje je `currentColor`; w `extension/src/` nie ma emoji (`\p{Extended_Pictographic}`) |
 | `ui/theme-css.test.ts` | `popup.css`: `select`, `option` i `optgroup` mają tło i tekst motywu (`var(--bg)`, `var(--fg)`), więc otwarta lista w ciemnym motywie nie jest biała |
 | `ui/widgets.test.ts` | `secretField` (zakrycie, „Pokaż”, kopia czyści schowek, puste pole się nie kopiuje), `listEditor`, przyciski kopiowania w wierszu |
 
@@ -398,7 +399,7 @@ Androida i Chrome.
 **T22. Pliki w sejfie (wtyczka i telefon).** Wtyczka sparowana z telefonem w trybie „Synchronizacja”, sejf z kilkoma
 wpisami. (1) Na telefonie: wpis → „+ Dodaj plik” → zdjęcie ok. 5 MB → wiersz „4,8 MB”, „nowy – zapisz wpis” → „Zapisz”;
 lista pokazuje „📎 1”. „Anuluj” po dodaniu drugiego pliku nie zostawia go (po ponownym otwarciu wpisu go nie ma).
-(2) Wtyczka, wpis w karcie → „+ Dodaj plik” → zdjęcie ok. 5 MB → „Zapisz”; lista pokazuje „📎 1”. W okienku „+ Dodaj
+(2) Wtyczka, wpis w karcie → „+ Dodaj plik” → zdjęcie ok. 5 MB → „Zapisz”; lista pokazuje spinacz i „1”. W okienku „+ Dodaj
 plik” pokazuje ostrzeżenie „Formularz otworzy się w karcie…”; „Otwórz w karcie” otwiera ten sam wpis.
 (3) „Synchronizuj” we wtyczce: „Pliki: 0 z 1”, „Pliki: 1 z 1”, potem „wysłano 1”. Na telefonie (po zakończonej synchronizacji)
 „Pobierz” przy pliku z wtyczki działa (gdy synchronizację przerwano w trakcie „Pliki: …”, plik jest „czeka na
@@ -544,6 +545,15 @@ ma własnego paska przewijania, przewija się tylko lista. (2) **Bez pasujących
 jednym rzędzie. (3) **Podpowiedzi:** najechanie na każdą ikonę pokazuje nazwę (Synchronizuj, PIN, Zapis, Adresy
 telefonu, Plik, Zablokuj); kliknięcie otwiera ten sam ekran co dawny przycisk. (4) **Karta:** „Otwórz w karcie ↗” →
 ikony pod listą po lewej. Zapisz wynik i wersję Chrome.
+
+**T39. Ikony Material Design (V3.1, wtyczka).** Wtyczka z nowego `extension\dist` (`chrome://extensions` →
+odśwież). (1) **Pasek Chrome:** ikona PassHolder to biały klucz na niebieskim kwadracie (także w
+`chrome://extensions`). (2) **Okienko, jasny motyw:** zakładki z ikonami klucz, osoba, karta, notatka, identyfikator;
+wciśnięta zakładka ma niebieską ikonę; wiersze mają szarą ikonę typu; pod listą ikony odświeżania, „123”, dyskietki,
+telefonu, folderu i kłódki – podpowiedzi po najechaniu jak w T38. Nigdzie nie ma emoji. (3) **Ciemny motyw**
+(Windows: Ustawienia → Personalizacja → Kolory → Ciemny): ikony jasne, czytelne na ciemnym tle. (4) **Załącznik:**
+wpis z plikiem ma przy nazwie spinacz i liczbę. (5) „Otwórz w karcie” ma ikonę strzałki z okienkiem; okno pytania o
+zapis ma „X” zamknięcia, które działa jak „Nie teraz”. Zapisz wynik i wersję Chrome.
 
 ## Formatowanie i lint (przegląd czystości V3, CN1)
 

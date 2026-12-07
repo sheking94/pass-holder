@@ -335,9 +335,13 @@ describe("list and sync", () => {
       return { ...ctx, listView };
     })();
     listView({ type: "document" });
-    const names = [...app.querySelectorAll("ul.entries .name")].map((n) => n.textContent);
-    expect(names.find((n) => n!.startsWith("Z plikiem"))).toContain("📎 1");
-    expect(names.find((n) => n!.startsWith("Bez pliku"))).not.toContain("📎");
+    const names = [...app.querySelectorAll("ul.entries .name")];
+    const withFile = names.find((n) => n.textContent!.startsWith("Z plikiem"))!;
+    const clip = withFile.querySelector(".clip")!;
+    expect(clip.querySelector('svg[data-icon="attach_file"]')).not.toBeNull();
+    expect(clip.textContent).toBe(" 1");
+    const withoutFile = names.find((n) => n.textContent!.startsWith("Bez pliku"))!;
+    expect(withoutFile.querySelector(".clip")).toBeNull();
   }, 30_000);
 
   it("Synchronizuj shows file progress and how many files went", async () => {

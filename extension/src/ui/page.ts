@@ -2,6 +2,7 @@ import { chromeOpenTabApi, openInTab } from "../open-in-tab.ts";
 import type { p2p } from "@passholder/core";
 import { editQuery, isInTab, modeQuery, pageMode, type TabMode } from "../page-mode.ts";
 import { h } from "./dom.ts";
+import { icon } from "./icons.ts";
 
 /** Which page this is (popup or one of the tabs); see page-mode.ts. */
 export const MODE = pageMode(location.search);
@@ -45,7 +46,8 @@ export function openInTabButton() {
           window.close();
         },
       },
-      "Otwórz w karcie ↗",
+      "Otwórz w karcie ",
+      icon("open_in_new"),
     ),
   );
 }
