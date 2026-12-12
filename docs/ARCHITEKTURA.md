@@ -573,13 +573,25 @@ ekranów szukają plików po opisie (`waitForDescription("Pliki: 2")` w `ScreenT
 
 **Kolory.** `PassHolderTheme` (`ui/Common.kt`) wybiera schemat w `passHolderColors(dark)`:
 
-- Android 12+ (`Build.VERSION_CODES.S`): `dynamicLightColorScheme(context)` / `dynamicDarkColorScheme(context)` –
-  kolory systemu (Material You, z tapety), zmieniają się razem z tapetą.
+- Android 12+ (`Build.VERSION_CODES.S`): `systemColorScheme(context, dark)` (`ui/DynamicColors.kt`) – kolory
+  systemu (Material You: tapeta albo „Paleta kolorów” Samsunga), zmieniają się razem z nimi.
 - Android 8–11: dotychczasowy schemat (`lightColorScheme(primary = Navy)`, ciemny `primary = #9CC3F0`).
 - Jasny/ciemny zawsze według systemu (`isSystemInDarkTheme()`).
 
-Testy `ThemeColorsTest.kt`: `DynamicThemeColorsTest` (SDK 35: `primary` = `dynamicLightColorScheme`) i
-`FallbackThemeColorsTest` (SDK 30: `primary` = granat). Okna systemowe autouzupełniania (`autofill_item.xml`,
+**Dlaczego nie `dynamicLight/DarkColorScheme` z Compose.** Od Androida 14 Compose czyta gotowe role
+(`system_primary_dark` itd.). Samsung (One UI 6+) zostawia je w domyślnym niebieskim Androida, więc na Galaxy
+aplikacja była niebieska przy każdej palecie (zgłoszenie 2026-12-12, Galaxy S24 Ultra, Android 17). Palety tonalne
+(`system_accent1/2/3_*`, `system_neutral2_*`) idą za paletą na każdym telefonie, więc `DynamicColors.kt` sam
+mapuje je na role, tak jak Compose na Androidzie 12–13 (`dynamicDarkColorScheme31`): np. jasny `primary` = ton 40,
+ciemny `primary` = ton 80, tło ciemne = neutral2 ton 6.
+
+- `SystemTones` czyta 13 kroków każdej palety (`_0` = ton 100 … `_1000` = ton 0) przez `getIdentifier`.
+- `TonalPalette.tone(t)`: ton pośredni (98, 96, 94, 92, 87, 24, 22, 17, 12, 6, 4) to mieszanka sąsiednich kroków
+  w CIELAB (`ColorUtils.blendLAB`). Ton Material = L* z CIELAB, więc wynik ma właściwą jasność.
+- Ten sam schemat na wszystkich telefonach z Androidem 12+ (także Pixel): role systemowe nie są używane wcale.
+
+Testy `ThemeColorsTest.kt`: `DynamicThemeColorsTest` (SDK 35: jasny `primary` = `system_accent1_600`),
+`TonalPaletteTest` (tony pośrednie mają L* równe tonowi) i `FallbackThemeColorsTest` (SDK 30: `primary` = granat). Okna systemowe autouzupełniania (`autofill_item.xml`,
 `RemoteViews`) zostają bez ikon i w stylu systemu. Test ręczny T40.
 
 ## Widoki wtyczki

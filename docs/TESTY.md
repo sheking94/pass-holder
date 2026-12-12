@@ -584,6 +584,13 @@ loginem, w oknie pytania Enter w polu Login → „Zapisano”; przy pustym haś
 „Rozumiem…”, hasło główne + Enter → pobiera plik. (7) Myszą Pokaż/Kopiuj/Generuj/+ Dodaj działają jak przedtem.
 Zapisz wynik i wersję Chrome.
 
+**T43. Kolory z palety Samsunga (Android 12+, One UI 6+).** Zainstaluj nową wersję. (1) Ustawienia → Tapeta i styl →
+Paleta kolorów: wybierz paletę wyraźnie inną niż niebieska (np. zieloną) → Zastosuj. (2) Usuń PassHolder z ostatnich
+aplikacji i otwórz go → przyciski, zaznaczona zakładka, ikony wpisów i przełączniki w kolorze palety; tła lekko
+zabarwione. (3) Zmień paletę na inną (np. czerwoną z „Podstawowe kolory”) → po powrocie kolory się zmieniły. (4) Tryb
+ciemny i jasny: oba w kolorach palety. (5) Okno autouzupełniania („Odblokuj PassHolder”) w tych samych kolorach.
+Zapisz wynik, model telefonu, wersję One UI i Androida.
+
 ## Formatowanie i lint (przegląd czystości V3, CN1)
 
 CI (`.github/workflows/ci.yml`) odrzuca zmianę, gdy któreś z tych sprawdzeń nie przechodzi.
