@@ -76,7 +76,7 @@ Kod: `extension/src/entry-types.ts` (zakładki, opis wiersza, `tidyContent`, `va
 
 ### Telefon (Android)
 
-- **Wygląd:** Material 3. Na Androidzie 12+ kolory biorą się z systemu (Material You, z tapety; jasny/ciemny jak
+- **Wygląd:** Material 3. Na Androidzie 12+ kolory biorą się z systemu (Material You: tapeta albo „Paleta kolorów” Samsunga; jasny/ciemny jak
   system), na starszych zostaje własna granatowa paleta. Ikony to Material Symbols (ikona aplikacji: kłódka „lock”).
 - **Górny pasek:** „Synchronizacja” i menu „Więcej” (ikona ⋮ more_vert: Urządzenia, Ustawienia, Zablokuj). **Ustawienia**: przełączniki
   odcisku palca i opóźnienia blokady po wyjściu z aplikacji ([opis](#odcisk-palca-i-blokada-po-wyjściu-android)).

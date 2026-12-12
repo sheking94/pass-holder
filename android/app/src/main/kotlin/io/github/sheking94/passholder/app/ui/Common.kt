@@ -24,8 +24,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,8 +49,8 @@ import io.github.sheking94.passholder.app.entries.EntryType
 private val Navy = Color(0xFF1E3A5F)
 
 /**
- * Material 3 with the system's dynamic colours (Material You, from the wallpaper) on Android 12+; older
- * Androids keep PassHolder's own navy scheme. Light or dark follows the system either way.
+ * Material 3 with the system's dynamic colours (Material You: the wallpaper or Samsung's colour palette, see
+ * DynamicColors.kt) on Android 12+; older Androids keep PassHolder's own navy scheme. Light or dark follows the system either way.
  */
 @Composable
 fun PassHolderTheme(content: @Composable () -> Unit) {
@@ -62,8 +60,7 @@ fun PassHolderTheme(content: @Composable () -> Unit) {
 @Composable
 private fun passHolderColors(dark: Boolean): ColorScheme {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val context = LocalContext.current
-        return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        return systemColorScheme(LocalContext.current, dark)
     }
     return if (dark) darkColorScheme(primary = Color(0xFF9CC3F0)) else lightColorScheme(primary = Navy)
 }
