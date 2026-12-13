@@ -1,7 +1,7 @@
 # Architektura PassHolder
 
 Mapa kodu: które pliki za co odpowiadają i jak części systemu ze sobą rozmawiają. Kryptografię i format
-danych opisuje [SPEC.md](SPEC.md), protokół [SYNCHRONIZACJA.md](SYNCHRONIZACJA.md), funkcje urządzeń
+danych opisuje [SPEC.md](SPEC.md) (dla laika: [KRYPTOGRAFIA.md](KRYPTOGRAFIA.md)), protokół [SYNCHRONIZACJA.md](SYNCHRONIZACJA.md), funkcje urządzeń
 [FUNKCJE.md](FUNKCJE.md); tu jest tylko „gdzie to jest w kodzie”.
 
 ## Całość
