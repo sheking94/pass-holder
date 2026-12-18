@@ -32,6 +32,7 @@ Szczegóły: [docs/FUNKCJE.md](docs/FUNKCJE.md).
 | [docs/INSTALACJA.md](docs/INSTALACJA.md) | Instalacja na Windows krok po kroku, aktualizacje, kopia zapasowa, problemy, dezinstalacja |
 | [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md) | Mapa kodu: który plik za co odpowiada, przepływy, konwencje, stan przeglądów |
 | [docs/SPEC.md](docs/SPEC.md) | Kryptografia i format danych (wpisy, pliki, import/eksport) |
+| [docs/KRYPTOGRAFIA.md](docs/KRYPTOGRAFIA.md) | Szyfrowanie i przepływ danych wyjaśnione dla laika, z diagramami |
 | [docs/SYNCHRONIZACJA.md](docs/SYNCHRONIZACJA.md) | Synchronizacja telefon–wtyczka: parowanie, Noise, konflikty, pliki, telefon, wtyczka, ograniczenia |
 | [docs/FUNKCJE.md](docs/FUNKCJE.md) | Funkcje urządzeń: typy wpisów, blokada, PIN, import/eksport, odcisk palca, autouzupełnianie, pytanie o zapis |
 | [docs/TESTY.md](docs/TESTY.md) | Testy automatyczne i ręczne, lint, zależności |
